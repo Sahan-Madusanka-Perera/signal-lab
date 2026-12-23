@@ -88,7 +88,7 @@ function GuidedVsUnguided() {
                   d[i] = 0.8 * Math.sin(TAU * 0.9 * u - time * 3.2);
                 }
                 plot.trace(d, palette.series[1], { glow: 10 });
-                plot.text(plot.left + 6, yTop - 14, "cable wall", palette.inkFaint, { size: 9 });
+                plot.text(plot.left + 6, yTop - 14, "cable wall", palette.inkFaint, { size: 11 });
               }}
             />
           </Scope>
@@ -635,13 +635,13 @@ function ImpairmentLab() {
                 label="The clean transmitted signal"
                 deps={[carried, bandwidth]}
                 bounds={{ x0: 0, x1: 1, y0: -1.5, y1: 1.5 }}
-                insets={{ left: 34, right: 60, top: 12, bottom: 14 }}
+                insets={{ left: 34, right: 82, top: 12, bottom: 14 }}
                 draw={({ plot, palette }) => {
                   plot.grid({ yEvery: 0.5, xEvery: 1 / 12 });
                   plot.zeroLine();
                   plot.trace(source, palette.series[2], { width: 2, glow: 8 });
                   plot.yTicks([-1, 0, 1], (v) => `${v}`);
-                  plot.text(plot.right + 8, plot.top + 4, "Sent", palette.series[2], { size: 10, weight: 700 });
+                  plot.text(plot.right + 8, plot.top + 4, "Sent", palette.series[2], { size: 11.5, weight: 700 });
                 }}
               />
             </Scope>
@@ -660,7 +660,7 @@ function ImpairmentLab() {
                 animate={live && noise > 0}
                 deps={[carried, bandwidth, attenuation, noise, distortion, live]}
                 bounds={{ x0: 0, x1: 1, y0: -1.5, y1: 1.5 }}
-                insets={{ left: 34, right: 60, top: 12, bottom: 14 }}
+                insets={{ left: 34, right: 82, top: 12, bottom: 14 }}
                 draw={({ plot, palette, time }) => {
                   plot.grid({ yEvery: 0.5, xEvery: 1 / 12 });
                   plot.zeroLine();
@@ -673,17 +673,19 @@ function ImpairmentLab() {
                   // Decision threshold: what the receiver must still be able to tell apart.
                   if (carried === "digital") {
                     plot.hLine(0, palette.inkFaint, { dash: [3, 4], alpha: 0.9 });
-                    plot.text(plot.left + 6, plot.sy(0) - 14, "decision threshold", palette.inkFaint, { size: 9 });
                   }
 
                   plot.trace(shown, readable ? palette.series[0] : palette.series[4], { width: 2, glow: 8 });
+                  if (carried === "digital") {
+                    plot.text(plot.right + 8, plot.sy(0), "threshold", palette.inkFaint, { size: 11, baseline: "middle" });
+                  }
                   plot.yTicks([-1, 0, 1], (v) => `${v}`);
                   plot.text(
                     plot.right + 8,
                     plot.top + 4,
                     readable ? "Received" : "Unreadable",
                     readable ? palette.series[0] : palette.series[4],
-                    { size: 10, weight: 700 },
+                    { size: 11.5, weight: 700 },
                   );
                 }}
               />
@@ -926,8 +928,8 @@ function PointToPoint() {
               drawHost(ctx, palette, xa - 34, y - 22, "PC A");
               drawHost(ctx, palette, xb - 34, y - 22, "PC B");
 
-              plot.text(w / 2, y + 26, "one dedicated cable · full capacity for these two", palette.inkFaint, {
-                size: 10,
+              plot.text(w / 2, w < 480 ? y + 46 : y + 26, "one dedicated cable · full capacity for these two", palette.inkFaint, {
+                size: 11.5,
                 align: "center",
               });
             }}
@@ -1005,7 +1007,7 @@ function ModesSection() {
 
               const chip = (px: number, py: number, text: string, c: string) => {
                 ctx.save();
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 const tw = ctx.measureText(text).width + 14;
                 if (palette.isDark) {
                   ctx.shadowColor = c;
@@ -1029,7 +1031,7 @@ function ModesSection() {
                 const p = cyc / 2;
                 chip(xa + (xb - xa) * p, y - 18, "data", colour);
                 plot.text(w / 2, y + 30, "one direction, always: B can never reply", palette.inkFaint, {
-                  size: 10,
+                  size: 11.5,
                   align: "center",
                 });
               } else if (mode === "half") {
@@ -1040,17 +1042,17 @@ function ModesSection() {
                 chip(px, y - 18, forward ? "A → B" : "B → A", colour);
                 plot.text(
                   w / 2,
-                  y + 30,
+                  w < 480 ? y + 46 : y + 30,
                   forward ? "A is sending, so B must wait its turn" : "now B sends, so A must wait",
                   palette.inkFaint,
-                  { size: 10, align: "center" },
+                  { size: 11.5, align: "center" },
                 );
               } else {
                 const p = cyc / 2;
                 chip(xa + (xb - xa) * p, y - 20, "A → B", colour);
                 chip(xb - (xb - xa) * p, y + 20, "B → A", palette.series[3]);
                 plot.text(w / 2, y + 44, "both directions at once, on separate paths", palette.inkFaint, {
-                  size: 10,
+                  size: 11.5,
                   align: "center",
                 });
               }
@@ -1146,19 +1148,19 @@ function MuxSection() {
               MUX_CHANNELS.forEach((c, i) => {
                 const colour = palette.series[c.series];
                 [true, false].forEach((left) => {
-                  const x0 = left ? 22 : demuxX + 18;
-                  const x1 = left ? muxX - 18 : w - 22;
+                  const x0 = left ? 22 : demuxX + 22;
+                  const x1 = left ? muxX - 22 : w - 22;
                   ctx.save();
                   ctx.strokeStyle = colour;
                   ctx.lineWidth = 1.8;
                   ctx.beginPath();
                   ctx.moveTo(x0, rowY(i));
                   ctx.lineTo(x1 - 8, rowY(i));
-                  ctx.lineTo(left ? muxX - 18 : w - 22, left ? midY : rowY(i));
+                  ctx.lineTo(left ? muxX - 22 : w - 22, left ? midY : rowY(i));
                   ctx.stroke();
                   ctx.restore();
-                  plot.text(left ? 22 : w - 22, rowY(i) - 12, `Channel ${c.label}`, colour, {
-                    size: 9,
+                  plot.text(left ? 22 : w - 22, rowY(i) - 12, w < 480 ? c.label : `Channel ${c.label}`, colour, {
+                    size: 11,
                     weight: 700,
                     align: left ? "left" : "right",
                   });
@@ -1174,14 +1176,14 @@ function MuxSection() {
                 ctx.beginPath();
                 const wide = 56;
                 const narrow = 26;
-                ctx.moveTo(x - 16, midY - (flip ? narrow : wide));
-                ctx.lineTo(x + 16, midY - (flip ? wide : narrow));
-                ctx.lineTo(x + 16, midY + (flip ? wide : narrow));
-                ctx.lineTo(x - 16, midY + (flip ? narrow : wide));
+                ctx.moveTo(x - 21, midY - (flip ? narrow : wide));
+                ctx.lineTo(x + 21, midY - (flip ? wide : narrow));
+                ctx.lineTo(x + 21, midY + (flip ? wide : narrow));
+                ctx.lineTo(x - 21, midY + (flip ? narrow : wide));
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.brand;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -1192,8 +1194,8 @@ function MuxSection() {
               trapezoid(demuxX, true, "DEMUX");
 
               // The shared medium, and how this technique divides it.
-              const x0 = muxX + 18;
-              const x1 = demuxX - 18;
+              const x0 = muxX + 22;
+              const x1 = demuxX - 22;
               const span = x1 - x0;
 
               if (kind === "tdm") {
@@ -1213,7 +1215,7 @@ function MuxSection() {
                   ctx.roundRect(sx + guard / 2, midY - 13, sw - guard, 26, 3);
                   ctx.fill();
                   ctx.globalAlpha = 1;
-                  ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = palette.bg;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
@@ -1229,8 +1231,8 @@ function MuxSection() {
                 ctx.lineTo(x0 + sw * 3, midY + 20);
                 ctx.stroke();
                 ctx.restore();
-                plot.text(x0 + sw * 1.5, midY + 24, "one frame", palette.inkFaint, { size: 9, align: "center" });
-                plot.text(x0 + span / 2, midY - 30, "time →", palette.inkFaint, { size: 9, align: "center" });
+                plot.text(Math.max(x0 + 34, x0 + sw * 1.5), midY + 24, "one frame", palette.inkFaint, { size: 11, align: "center" });
+                plot.text(x0 + span / 2, midY - 30, "time →", palette.inkFaint, { size: 11, align: "center" });
               } else if (kind === "fdm" || kind === "wdm") {
                 // Stacked bands: frequency for FDM, wavelength for WDM.
                 MUX_CHANNELS.forEach((c, i) => {
@@ -1254,7 +1256,7 @@ function MuxSection() {
                   ctx.stroke();
                   ctx.restore();
                   plot.text(x0 + 4, by - 16, kind === "fdm" ? `band ${c.label}` : `${c.label}: one colour`, colour, {
-                    size: 8,
+                    size: 10,
                     weight: 700,
                   });
                 });
@@ -1263,7 +1265,7 @@ function MuxSection() {
                   midY + 40,
                   kind === "fdm" ? "guard bands keep the neighbours apart" : "one fibre, several wavelengths at once",
                   palette.inkFaint,
-                  { size: 9, align: "center" },
+                  { size: 11, align: "center" },
                 );
               } else {
                 // CDM: everybody transmits over everything, all the time.
@@ -1283,16 +1285,16 @@ function MuxSection() {
                   }
                   ctx.stroke();
                   ctx.restore();
-                  plot.text(x0 + 6 + i * 62, midY + 34, `code ${c.label}`, colour, { size: 9, weight: 700 });
+                  plot.text(x0 + 6 + i * 62, midY + 34, `code ${c.label}`, colour, { size: 11, weight: 700 });
                 });
                 plot.text(x0 + span / 2, midY - 34, "all channels, all the time, told apart by their code", palette.inkFaint, {
-                  size: 9,
+                  size: 11,
                   align: "center",
                 });
               }
 
               plot.text(w / 2, h - 14, `one medium · divided by ${info.divides}`, palette.inkFaint, {
-                size: 10,
+                size: 11.5,
                 align: "center",
               });
             }}
@@ -1382,7 +1384,7 @@ export function drawHost(
   ctx.stroke();
 
   if (label) {
-    ctx.font = '600 10px "JetBrains Mono Variable", ui-monospace, monospace';
+    ctx.font = '600 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
     ctx.fillStyle = active ?? palette.inkStrong;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";

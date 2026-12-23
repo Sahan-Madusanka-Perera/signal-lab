@@ -144,15 +144,15 @@ export class Plot {
     ctx.restore();
   }
 
-  font(size = 10, weight = 500) {
-    this.ctx.font = `${weight} ${size}px "JetBrains Mono Variable", ui-monospace, monospace`;
+  font(size = 11.5, weight = 500) {
+    this.ctx.font = `${weight} ${size}px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace`;
   }
 
   /** Tick labels along the x axis. */
   xTicks(every: number, format: (v: number) => string, opts: { size?: number } = {}) {
     const { ctx } = this;
     ctx.save();
-    this.font(opts.size ?? 10);
+    this.font(opts.size ?? 11.5);
     ctx.fillStyle = this.p.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -160,7 +160,9 @@ export class Plot {
     for (let x = start; x <= this.bounds.x1 + 1e-9; x += every) {
       const label = format(x);
       if (!label) continue;
-      ctx.fillText(label, this.sx(x), this.bottom + 6);
+      // Slide the last label in rather than letting the edge cut it off.
+      const half = ctx.measureText(label).width / 2;
+      ctx.fillText(label, Math.min(Math.max(this.sx(x), half + 2), this.w - half - 2), this.bottom + 6);
     }
     ctx.restore();
   }
@@ -422,7 +424,7 @@ export class Plot {
    * Name a lane. Sits in the left gutter when there is room; on a narrow canvas
    * it moves inside the plot instead of being clipped at the edge.
    */
-  gutterLabel(y: number, text: string, color: string, size = 10) {
+  gutterLabel(y: number, text: string, color: string, size = 11.5) {
     const { ctx } = this;
     ctx.save();
     this.font(size, 700);
@@ -432,6 +434,13 @@ export class Plot {
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(text, this.left - 8, this.sy(y));
+    } else if (text.includes(" ") && this.left > 40) {
+      // Two short lines in the gutter beat one long line over the trace.
+      const lines = wrap(ctx, text, this.left - 10);
+      ctx.fillStyle = color;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      lines.forEach((l, i) => ctx.fillText(l, this.left - 8, this.sy(y) + (i - (lines.length - 1) / 2) * size * 1.2));
     } else {
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -440,21 +449,39 @@ export class Plot {
     ctx.restore();
   }
 
-  /** Free-floating text in device coordinates. */
+  /**
+   * Free-floating text in device coordinates. It never leaves the canvas: a line
+   * too long for the width wraps, and one that would cross an edge slides in.
+   * `chip` knocks out the background so the text stays readable over a line.
+   */
   text(
     px: number,
     py: number,
     text: string,
     color: string,
-    opts: { size?: number; weight?: number; align?: CanvasTextAlign; baseline?: CanvasTextBaseline } = {},
+    opts: { size?: number; weight?: number; align?: CanvasTextAlign; baseline?: CanvasTextBaseline; chip?: boolean } = {},
   ) {
     const { ctx } = this;
     ctx.save();
-    this.font(opts.size ?? 10, opts.weight ?? 500);
+    const size = opts.size ?? 11.5;
+    const align = opts.align ?? "left";
+    const baseline = opts.baseline ?? "top";
+    this.font(size, opts.weight ?? 500);
+    const edge = 4;
+    const lines = wrap(ctx, text, this.w - edge * 2);
+    const width = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const before = align === "center" ? width / 2 : align === "right" ? width : 0;
+    const x = Math.max(edge + before, Math.min(this.w - edge - (width - before), px));
+    const lh = size * 1.25;
+    let y = baseline === "middle" ? py - ((lines.length - 1) * lh) / 2 : py;
+    if (lines.length > 1 && baseline === "top") y = Math.min(y, this.h - edge - lines.length * lh);
     ctx.fillStyle = color;
-    ctx.textAlign = opts.align ?? "left";
-    ctx.textBaseline = opts.baseline ?? "top";
-    ctx.fillText(text, px, py);
+    ctx.textAlign = align;
+    ctx.textBaseline = opts.chip ? "middle" : baseline;
+    lines.forEach((l, i) => {
+      if (opts.chip) labelChip(ctx, l, x, y + i * lh + (baseline === "top" ? size / 2 : 0), color, this.p.bg, align);
+      else ctx.fillText(l, x, y + i * lh);
+    });
     ctx.restore();
   }
 }
@@ -475,6 +502,17 @@ function arrowHead(ctx: CanvasRenderingContext2D, x: number, y: number, dx: numb
   ctx.closePath();
   ctx.fill();
   ctx.restore();
+}
+
+/** Break text at spaces so that every line fits `max`. */
+function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= max) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
 }
 
 /** Text with a knocked-out background so labels stay legible over a trace. */

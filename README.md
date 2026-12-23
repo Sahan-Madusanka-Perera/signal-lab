@@ -5,9 +5,28 @@ of Competency 6** of the Sri Lankan GCE Advanced Level ICT syllabus: *"Explores
 the data communication and computer networking technologies to share information
 effectively."*
 
+Sixteen protocols can be watched one step at a time on a drawn map of the
+network, and most can be watched going wrong. Every explanation can be read at
+three levels: Simple, Exam or Deep.
+
 Every waveform, topology and schematic on the site is computed live from the same
 equations students are asked to use in the paper. There are no pre-rendered
 diagrams.
+
+## How it teaches
+
+- **Walkthroughs** (`/watch`, and inside the lessons). The learner presses Next;
+  packets travel the map, tables fill in, and the packet can be opened to see
+  which fields changed at this hop. The same story can be read as a timeline.
+- **Versions.** Lose a segment, cut a cable, collide two frames, tamper with a
+  signed message. A link such as `/watch/tcp?version=lost` opens one directly.
+- **One explanation level for the whole site.** Simple uses everyday words, Exam
+  uses the wording the paper expects, Deep adds detail beyond the syllabus.
+- **Predict first.** Some steps ask what will happen before they show it.
+- **Glossary** (`/glossary`), with a mode that covers the meanings.
+
+A packet is a stack of bricks, one colour per layer: red for data, yellow for
+ports, blue for IP addresses, green for MAC addresses.
 
 ## What's covered
 
@@ -22,7 +41,7 @@ diagrams.
 | **6.7** | Joining networks into the Internet | Gateway animation, the PAN→WAN size ladder, IPv4 octet explorer with binary, class identifier, subnet calculator with a 32-bit network/host ruler, block splitting with FLSM vs VLSM, private-address checker, static vs dynamic addressing, DHCP DORA walkthrough, VPN tunnelling, packet switching with link failure and congestion loss |
 | **6.8** | Transport protocols | Port demultiplexing animation, the three port ranges, TCP-vs-UDP trait comparison, and a delivery race that runs both protocols over the same lossy link |
 | **6.9** | Applications on the Internet | DNS hierarchy tree with path tracing, step-by-step recursive resolution, URL anatomy, annotated HTTP request and response, FTP, client–server vs peer-to-peer, and the whole page load traced back through every level |
-| **6.10** | Reference models | OSI/TCP-IP layer explorer whose geometry *is* the mapping between the two models, an encapsulation diagram drawn to scale from real header sizes with a live efficiency readout, a nine-step data-flow walkthrough down one stack and up the other, and every networking device placed on the layer ladder |
+| **6.10** | Reference models | OSI/TCP-IP layer explorer whose geometry *is* the mapping between the two models, an encapsulation diagram drawn to scale from real header sizes with a live efficiency readout, a walkthrough that builds a packet brick by brick down one stack and takes it apart up the other, and every networking device placed on the layer ladder |
 | **6.11** | Security of communication | Eavesdropping demo, symmetric shift cipher, a working RSA key pair (p=5, q=11) that encrypts and decrypts letter by letter, a signature workbench where altering the message in transit breaks verification, a phishing drill with seven clues to find, a first-match firewall rule tester and a password entropy lab |
 | **6.12** | ISPs and home networks | ISP tier hierarchy, the ADSL frequency plan against the 4 kHz voice band, a download-time table computed from size ÷ rate, a NAT translation lab that builds the router's table as you send, and a proxy cache hit/miss demo |
 
@@ -47,7 +66,8 @@ npm run verify   # re-works the maths by hand and checks it matches
 
 - **Vite + React 19 + TypeScript**
 - **Tailwind CSS v4** with a token layer in `src/index.css`
-- **Canvas 2D** for every visualisation, via a small plotting layer
+- **Isometric SVG** for the walkthroughs, drawn from a small device kit
+- **Canvas 2D** for the graphs and simulations, via a small plotting layer
 
 No charting or animation library: the visualisations are specific enough that a
 thin `Plot` helper over Canvas2D is both smaller and more precise than a generic
@@ -80,6 +100,14 @@ src/
     curriculum.ts   syllabus metadata: outcomes and contents, quoted
     glossary.ts     the hundred terms the paper expects a definition for,
                     each pointing at the section that teaches it
+    study.ts        plain-words version of every section, and each lesson's recap
+    depth.tsx       the site-wide explanation level
+  walks/            one script per walkthrough: devices, links, versions, steps.
+                    Data only. The map, the timeline and the packet inspector
+                    are all drawn from it. index.ts lists them.
+  iso/              the isometric drawing kit and the small scenes on cards
+  pages/            Home, the walkthrough library and player, the glossary
+  components/walk/  the player: stage, timeline, inspector, clock
   components/       Panel, Slider, Segmented, Toggle, BitTrain, Quiz, Shell,
                     LessonPage: one component vocabulary across all twelve levels
                     Search: Ctrl/Cmd+K over levels, sections and glossary terms
@@ -123,13 +151,14 @@ numbers are computed rather than typed in. It works the same problems
 independently (subnet boundaries and masks, class ranges, `v = f λ`, an RSA
 round-trip for every message under n, the ALOHA throughput peaks at 1/(2e) and
 1/e, transfer times) and checks that every glossary entry still points at a
-section that exists. 153 checks, and it needs no dependencies: Node strips the
-types itself.
+section that exists. It also reads every walkthrough and checks that each step
+uses devices and links that exist and that each question has an answer. It needs
+no dependencies: Node strips the types itself.
 
-Sweeps all thirteen routes × both themes × 1440/768/390 px, 78 combinations,
-and reports horizontal overflow, WCAG AA text-contrast failures (OKLCH-aware and
+The audit sweeps every page (home, lessons, walkthroughs, glossary) in both
+themes at 1440, 768 and 390 px, and reports horizontal overflow, WCAG AA text-contrast failures (OKLCH-aware and
 alpha-composited), unlabelled canvases, unnamed buttons, heading structure, and
-console errors. Requires `npx playwright install chromium` once.
+console errors. It uses the Chrome that is already installed.
 
 Two layout rules the audit exists to catch, both learned the hard way:
 

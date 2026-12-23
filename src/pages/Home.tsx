@@ -1,390 +1,203 @@
 import { Link } from "react-router-dom";
-import { ScopeCanvas } from "../components/ScopeCanvas";
-import { LESSONS } from "../lib/curriculum";
+import clsx from "clsx";
+import { Player } from "../components/walk/Player";
+import { useWalk } from "../components/walk/Walkthrough";
+import { WalkCard } from "../components/walk/WalkCard";
+import { NextIcon, TickIcon } from "../components/icons";
+import { LessonArt } from "../iso/scenes";
+import { LESSONS, UNITS, lessonById } from "../lib/curriculum";
+import { DEPTHS, useDepth, type Depth } from "../lib/depth";
 import { overallProgress, useProgress } from "../lib/progress";
-import { TAU } from "../lib/signal";
 import { useDocumentTitle } from "../lib/title";
+import { WALKS, walkMeta } from "../walks";
+
+const primary =
+  "inline-flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-ink bg-sun px-5 py-2 font-extrabold text-on-sun transition-colors hover:bg-sun-strong";
 
 export function Home() {
   useDocumentTitle(null);
-  const { progress, totalQuestions, lessonScore, reset } = useProgress();
+  const { progress, totalQuestions, reset } = useProgress();
   const pct = Math.round(overallProgress(progress, totalQuestions) * 100);
   const started = progress.visited.length > 0;
-  const nextLesson = LESSONS.find((l) => !progress.visited.includes(l.id)) ?? LESSONS[0];
+  const lastSeen = lessonById(progress.visited[progress.visited.length - 1] ?? "");
+  const goTo = lastSeen ?? LESSONS[0];
+  const { walk } = useWalk("web-page");
 
   return (
-    <div className="px-4 pb-20 lg:px-8">
-      <div className="mx-auto w-full max-w-[1180px]">
-        <section className="relative py-12 sm:py-16">
-          <div className="blueprint pointer-events-none absolute inset-x-0 top-0 h-56 opacity-[0.55]" aria-hidden />
-          <div className="relative">
-            <p className="text-xs font-medium text-brand">GCE Advanced Level · ICT · Competency 6</p>
-            <h1 className="mt-2 max-w-[16ch] text-4xl font-semibold tracking-tight text-ink">
-              Data communication, drawn out.
-            </h1>
-            <p className="mt-3 max-w-[64ch] text-lg text-ink-2">
-              The whole of Competency 6, from a voltage on a wire to a web page in a browser, built around
-              instruments you can actually move. Drag a slider and the waveform answers, because a network is
-              far easier to understand when you can bend it yourself than when it is a diagram in a textbook.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to={`/lesson/${nextLesson.id}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-medium text-brand-ink shadow-sm transition-[background-color,transform] duration-150 ease-[var(--ease-out-quart)] hover:bg-brand-strong active:scale-[0.985]"
-              >
-                {started ? "Continue" : "Start with"} {nextLesson.code}
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
-                  <path d="M2 6h7m0 0L6.2 3.2M9 6l-2.8 2.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
-              {started && (
-                <span className="text-xs text-ink-3">
-                  {pct}% of the questions answered
-                  <button
-                    type="button"
-                    onClick={reset}
-                    className="ml-2 rounded font-medium text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink"
-                  >
-                    reset progress
-                  </button>
-                </span>
-              )}
-            </div>
+    <div className="mx-auto w-full max-w-[1480px] px-4 pb-24 lg:px-8">
+      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-8 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+          <h1 className="max-w-[13ch] text-[clamp(2.4rem,5.2vw,4.25rem)] leading-[1.02] font-extrabold tracking-[-0.025em] text-ink">
+            See how the Internet works, step by step.
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-lg text-ink-2">
+            All of A/L ICT Competency 6, drawn as things you can play, pause and break. Start with no knowledge at all, or go as deep as you like.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Link to={`/lesson/${goTo.id}`} className={primary}>
+              {started ? `Continue ${goTo.code} ${goTo.title}` : "Start from the beginning"} <NextIcon />
+            </Link>
+            <Link to="/watch" className="font-bold text-brand underline underline-offset-4">
+              Watch the protocols
+            </Link>
           </div>
-        </section>
+        </div>
+        {walk ? <Player walk={walk} meta={walkMeta("web-page")!} variant="hero" auto /> : <div className="min-h-[560px] rounded-2xl border-2 border-ink bg-stage" />}
+      </section>
 
-        <section className="border-t border-line pt-8">
-          <h2 className="sr-only">Competency levels</h2>
-          <ul className="grid gap-3">
-            {LESSONS.map((l, i) => {
-              const { done, total } = lessonScore(l.id);
-              const visited = progress.visited.includes(l.id);
-              return (
-                <li key={l.id}>
-                  <Link
-                    to={`/lesson/${l.id}`}
-                    className="group grid grid-cols-[minmax(0,1fr)] items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-[border-color,background-color,transform] duration-200 ease-[var(--ease-out-quart)] hover:-translate-y-px hover:border-line-strong hover:bg-surface-2 sm:grid-cols-[auto_minmax(0,1fr)_170px]"
-                  >
-                    <div className="flex items-center gap-3 sm:block">
-                      <span className="tnum font-mono text-sm font-semibold text-brand">{l.code}</span>
-                      <span className="text-2xs text-ink-3 sm:mt-0.5 sm:block">{l.periods} periods</span>
-                    </div>
+      <DepthPicker />
 
-                    <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-ink">{l.title}</h3>
-                      <p className="mt-0.5 max-w-[64ch] text-sm text-ink-2">{l.tagline}</p>
-                      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-2xs text-ink-3">
-                        {l.sections
-                          .filter((s) => s.id !== "check")
-                          .map((s) => (
-                            <span key={s.id}>{s.label}</span>
-                          ))}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3 sm:justify-end">
-                      <div className="h-[52px] w-[96px] shrink-0 overflow-hidden rounded-md border border-line">
-                        <ScopeCanvas
-                          label=""
-                          bounds={{ x0: 0, x1: 1, y0: -1.25, y1: 1.25 }}
-                          insets={{ left: 4, right: 4, top: 4, bottom: 4 }}
-                          deps={[i]}
-                          draw={({ plot, palette }) => {
-                            drawThumb(plot, palette, i);
-                          }}
-                        />
-                      </div>
-                      <div className="w-[52px] shrink-0 text-right">
-                        {total > 0 && done >= total ? (
-                          <span className="text-2xs font-semibold text-ok">Done</span>
-                        ) : visited ? (
-                          <span className="tnum text-2xs text-ink-3">
-                            {done}/{total || "–"}
-                          </span>
-                        ) : (
-                          <span className="text-2xs text-ink-3">New</span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
+      <section className="mt-20" aria-labelledby="course">
+        <h2 id="course" className="text-3xl font-extrabold">
+          The course
+        </h2>
+        <p className="mt-2 max-w-[60ch] text-lg text-ink-2">Twelve lessons in four parts. Each part builds on the one before it, but you can open any of them.</p>
+        {UNITS.map((u) => (
+          <div key={u.title} className="mt-10">
+            <h3 className="text-xl font-extrabold">{u.title}</h3>
+            <p className="mt-0.5 text-ink-2">{u.lead}</p>
+            <ul className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,270px),1fr))] gap-4">
+              {u.ids.map((id) => (
+                <li key={id}>
+                  <LessonCard id={id} />
                 </li>
-              );
-            })}
-          </ul>
-        </section>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
 
-        <section className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line pt-8 sm:grid-cols-3">
-          {[
-            {
-              t: "Everything is live",
-              d: "No pre-rendered diagrams. Every waveform on the site is computed from the same equations you are asked to use in the paper.",
-            },
-            {
-              t: "Syllabus wording kept",
-              d: "Each level lists its learning outcomes and contents exactly as they appear in the syllabus, so you can tick off your own coverage. Anything that goes further is marked “Beyond the syllabus”: worth reading, not worth memorising.",
-            },
-            {
-              t: "Progress stays here",
-              d: "Answers are stored in this browser alone. There is no account, nothing is uploaded, and clearing your browser data clears them.",
-            },
-          ].map((c) => (
-            <div key={c.t}>
-              <h3 className="text-sm font-semibold text-ink">{c.t}</h3>
-              <p className="mt-1 max-w-[42ch] text-sm text-ink-2">{c.d}</p>
-            </div>
+      <section className="mt-20" aria-labelledby="break">
+        <h2 id="break" className="text-3xl font-extrabold">
+          Now break something
+        </h2>
+        <p className="mt-2 max-w-[62ch] text-lg text-ink-2">
+          You understand a protocol when you know what it does on a bad day. {WALKS.filter((w) => w.scenarios.length > 1).length} of the {WALKS.length} walkthroughs have more than one version, so you can choose what happens.
+        </p>
+        <ul className="mt-6 grid gap-x-10 gap-y-1 sm:grid-cols-2">
+          {BREAKS.map((b) => (
+            <li key={b.to} className="border-b border-line-strong">
+              <Link to={b.to} className="group flex items-center justify-between gap-4 py-3.5 text-lg font-bold text-ink">
+                <span className="decoration-2 underline-offset-4 group-hover:underline">{b.text}</span>
+                <NextIcon />
+              </Link>
+            </li>
           ))}
-        </section>
-      </div>
+        </ul>
+        <ul className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-4">
+          {["dhcp", "nat", "encrypt"].map((id) => (
+            <li key={id}>
+              <WalkCard meta={walkMeta(id)!} seen={progress.watched.includes(id)} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-20 grid gap-x-12 gap-y-6 border-t-2 border-ink pt-8 md:grid-cols-2">
+        <div>
+          <h2 className="text-xl font-extrabold">It follows the syllabus</h2>
+          <p className="mt-2 max-w-[56ch] text-ink-2">
+            Every lesson lists its learning outcomes in the syllabus&rsquo;s own words, so you can check what you have covered. Anything that goes further is marked &ldquo;Beyond the syllabus&rdquo;.
+          </p>
+        </div>
+        <div>
+          <h2 className="text-xl font-extrabold">Your progress stays with you</h2>
+          <p className="mt-2 max-w-[56ch] text-ink-2">
+            There is no account. Your answers are saved in this browser only.
+            {started && ` So far you have answered ${pct}% of the questions.`}
+          </p>
+          {started && (
+            <button
+              type="button"
+              onClick={() => window.confirm("Clear every answer and finished walkthrough saved in this browser?") && reset()}
+              className="mt-2 rounded font-bold text-brand underline underline-offset-4"
+            >
+              Clear my progress
+            </button>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
 
-/** A small distinct glyph per lesson, so the list reads as nine different topics. */
-function drawThumb(
-  plot: import("../lib/plot").Plot,
-  palette: import("../lib/theme").Palette,
-  index: number,
-) {
-  const N = 260;
-  const c = palette.series[index % 5];
+const BREAKS = [
+  { text: "Lose part of a file on the way", to: "/watch/tcp?version=lost" },
+  { text: "Cut a cable between two routers", to: "/watch/routing?version=cut" },
+  { text: "Let two computers talk at once", to: "/watch/csma-cd?version=crash" },
+  { text: "Change someone's signed message", to: "/watch/encrypt?version=tamper" },
+];
 
-  if (index === 0) {
-    const d = new Float64Array(N);
-    for (let i = 0; i < N; i++) d[i] = Math.sin((TAU * 2 * i) / (N - 1));
-    plot.trace(d, c, { width: 1.6, glow: 6 });
-  } else if (index === 1) {
-    const d = new Float64Array(N);
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1);
-      d[i] = Math.sin(TAU * 2.5 * u) * (1 - u * 0.8);
-    }
-    plot.trace(d, c, { width: 1.6, glow: 6 });
-  } else if (index === 2) {
-    const bits = [1, 0, 1, 1, 0];
-    const segs = bits.flatMap((b, i) => [
-      { from: i, to: i + 0.5, level: (b ? -1 : 1) as -1 | 1 },
-      { from: i + 0.5, to: i + 1, level: (b ? 1 : -1) as -1 | 1 },
-    ]);
-    plot.bounds.x1 = bits.length;
-    plot.steps(segs, c, { width: 1.6, glow: 6, high: 0.85, low: -0.85 });
-  } else if (index === 3) {
-    const d = new Float64Array(N);
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1);
-      d[i] = Math.sin(TAU * 9 * u) * (0.45 + 0.5 * Math.sin(TAU * 1 * u));
-    }
-    plot.trace(d, c, { width: 1.4, glow: 6 });
-  } else if (index === 4) {
-    // Star topology glyph
-    const cx = plot.w / 2;
-    const cy = plot.h / 2;
-    const r = Math.min(plot.w, plot.h) / 2 - 5;
-    const ctx = plot.ctx;
-    ctx.save();
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.3;
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU - Math.PI / 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      ctx.stroke();
-    }
-    ctx.fillStyle = c;
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU - Math.PI / 2;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.4, 0, TAU);
-      ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.4, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  } else if (index === 5) {
-    // 6.6: frames queued on a shared medium
-    const ctx = plot.ctx;
-    const y = plot.h / 2;
-    ctx.save();
-    ctx.strokeStyle = palette.gridMajor;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(6, y);
-    ctx.lineTo(plot.w - 6, y);
-    ctx.stroke();
-    ctx.fillStyle = c;
-    [0.1, 0.36, 0.68].forEach((f, i) => {
-      const x = 6 + f * (plot.w - 12);
-      ctx.globalAlpha = i === 1 ? 0.45 : 1;
-      ctx.beginPath();
-      ctx.roundRect(x, y - 5, 18, 10, 2);
-      ctx.fill();
-    });
-    ctx.restore();
-  } else if (index === 6) {
-    // 6.7: a routed path through a small mesh
-    const ctx = plot.ctx;
-    const pts = [
-      [0.1, 0.5],
-      [0.36, 0.22],
-      [0.36, 0.78],
-      [0.64, 0.5],
-      [0.9, 0.5],
-    ].map(([fx, fy]) => [6 + fx * (plot.w - 12), 6 + fy * (plot.h - 12)] as const);
-    ctx.save();
-    ctx.strokeStyle = palette.gridMajor;
-    ctx.lineWidth = 1.1;
-    [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]].forEach(([a, b]) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[a][0], pts[a][1]);
-      ctx.lineTo(pts[b][0], pts[b][1]);
-      ctx.stroke();
-    });
-    // The chosen route, drawn over the full topology.
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    [0, 1, 3, 4].forEach((idx, i) => {
-      const [x, y] = pts[idx];
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    ctx.fillStyle = c;
-    pts.forEach(([x, y]) => {
-      ctx.beginPath();
-      ctx.arc(x, y, 2.2, 0, TAU);
-      ctx.fill();
-    });
-    ctx.restore();
-  } else if (index === 7) {
-    // 6.8: one stream fanning out to several ports
-    const ctx = plot.ctx;
-    const y = plot.h / 2;
-    const mid = plot.w * 0.44;
-    ctx.save();
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(6, y);
-    ctx.lineTo(mid, y);
-    ctx.stroke();
-    ctx.lineWidth = 1.2;
-    [0.18, 0.5, 0.82].forEach((f) => {
-      ctx.beginPath();
-      ctx.moveTo(mid, y);
-      ctx.lineTo(plot.w - 8, 6 + f * (plot.h - 12));
-      ctx.stroke();
-    });
-    ctx.fillStyle = c;
-    [0.18, 0.5, 0.82].forEach((f) => {
-      ctx.beginPath();
-      ctx.arc(plot.w - 8, 6 + f * (plot.h - 12), 2.2, 0, TAU);
-      ctx.fill();
-    });
-    ctx.restore();
-  } else if (index === 8) {
-    // 6.9: the DNS tree
-    const ctx = plot.ctx;
-    const top = 8;
-    const bottom = plot.h - 8;
-    const midY = (top + bottom) / 2;
-    const rootX = plot.w / 2;
-    const kids = [0.2, 0.5, 0.8].map((f) => 6 + f * (plot.w - 12));
-    ctx.save();
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.3;
-    kids.forEach((kx) => {
-      ctx.beginPath();
-      ctx.moveTo(rootX, top + 3);
-      ctx.lineTo(kx, midY);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(kx, midY);
-      ctx.lineTo(kx, bottom - 3);
-      ctx.stroke();
-    });
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.arc(rootX, top + 3, 2.6, 0, TAU);
-    ctx.fill();
-    kids.forEach((kx) => {
-      [midY, bottom - 3].forEach((ky) => {
-        ctx.beginPath();
-        ctx.arc(kx, ky, 2.2, 0, TAU);
-        ctx.fill();
-      });
-    });
-    ctx.restore();
-  } else if (index === 9) {
-    // 6.10: the stack of layers
-    const ctx = plot.ctx;
-    const n = 4;
-    const h = (plot.h - 12) / n;
-    ctx.save();
-    for (let i = 0; i < n; i++) {
-      const inset = 6 + i * 3;
-      ctx.strokeStyle = c;
-      ctx.globalAlpha = 0.45 + i * 0.18;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(inset, 6 + i * h, plot.w - inset * 2, h - 3, 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-  } else if (index === 10) {
-    // 6.11: a padlock
-    const ctx = plot.ctx;
-    const cx = plot.w / 2;
-    const bodyH = plot.h * 0.42;
-    const bodyW = plot.w * 0.34;
-    const bodyY = plot.h * 0.5;
-    ctx.save();
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(cx, bodyY, bodyW * 0.36, Math.PI, 0);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(cx - bodyW / 2, bodyY, bodyW, bodyH, 2.5);
-    ctx.stroke();
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.arc(cx, bodyY + bodyH * 0.45, 1.8, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  } else {
-    // 6.12: three private addresses funnelling into one public one
-    const ctx = plot.ctx;
-    const midX = plot.w * 0.5;
-    const midY = plot.h / 2;
-    ctx.save();
-    ctx.strokeStyle = c;
-    ctx.lineWidth = 1.2;
-    [0.16, 0.5, 0.84].forEach((f) => {
-      ctx.beginPath();
-      ctx.moveTo(8, 6 + f * (plot.h - 12));
-      ctx.lineTo(midX - 5, midY);
-      ctx.stroke();
-    });
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(midX + 5, midY);
-    ctx.lineTo(plot.w - 7, midY);
-    ctx.stroke();
-    ctx.fillStyle = c;
-    [0.16, 0.5, 0.84].forEach((f) => {
-      ctx.beginPath();
-      ctx.arc(8, 6 + f * (plot.h - 12), 2.2, 0, TAU);
-      ctx.fill();
-    });
-    ctx.beginPath();
-    ctx.roundRect(midX - 5, midY - 5, 10, 10, 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(plot.w - 7, midY, 2.6, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  }
+/** The same idea at three depths, so the choice is shown rather than described. */
+const SAMPLE: Record<Depth, string> = {
+  simple: "Your whole house shares one address. The router remembers who asked for what, so each reply goes to the right phone or laptop.",
+  exam: "NAT replaces the private source IP address and port with the router's public IP address and an unused port, and records the mapping.",
+  deep: "Changing the port as well as the address is called PAT. The router must also recalculate the IP and TCP checksums, because both depend on those fields.",
+};
+
+function DepthPicker() {
+  const { depth, setDepth } = useDepth();
+  return (
+    <section className="mt-20 rounded-2xl bg-surface px-5 py-7 sm:px-8 sm:py-9" aria-labelledby="depth">
+      <h2 id="depth" className="text-2xl font-extrabold">
+        How should we explain things?
+      </h2>
+      <p className="mt-1.5 max-w-[64ch] text-ink-2">Here is one idea, address translation, at each level. Your choice applies to the whole site, and you can change it on any page.</p>
+      <div role="radiogroup" aria-label="Explanation level" className="mt-5 grid gap-3 md:grid-cols-3">
+        {DEPTHS.map((d) => {
+          const on = depth === d.value;
+          return (
+            <button
+              key={d.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setDepth(d.value)}
+              className={clsx(
+                "flex flex-col rounded-xl border-2 px-4 py-4 text-left transition-colors sm:px-5",
+                on ? "border-ink bg-sun-wash" : "border-line-strong hover:border-ink",
+              )}
+            >
+              <span className="flex items-center gap-2.5 text-lg font-extrabold text-ink">
+                <span aria-hidden className={clsx("grid h-6 w-6 place-items-center rounded-full border-2", on ? "border-ink bg-sun text-on-sun" : "border-line-strong")}>
+                  {on && <TickIcon />}
+                </span>
+                {d.label}
+              </span>
+              <span className="mt-0.5 text-sm text-ink-2">{d.what}</span>
+              <span className="mt-3 text-base text-ink">{SAMPLE[d.value]}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function LessonCard({ id }: { id: string }) {
+  const { progress, lessonScore } = useProgress();
+  const l = lessonById(id)!;
+  const { done, total } = lessonScore(id);
+  const complete = total > 0 && done >= total;
+  return (
+    <Link
+      to={`/lesson/${id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl bg-surface outline-offset-4 transition-shadow duration-200 hover:shadow-[0_0_0_2px_var(--ink)]"
+    >
+      <LessonArt id={id} className="h-[164px] bg-stage px-3 py-3 [&>svg]:transition-transform [&>svg]:duration-300 [&>svg]:ease-[var(--ease-out-quart)] group-hover:[&>svg]:scale-[1.04]" />
+      <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
+        <h4 className="text-lg leading-snug font-extrabold text-ink">
+          <span className="tnum mr-1.5">{l.code}</span>
+          {l.title}
+        </h4>
+        <p className="mt-1 text-sm text-ink-2">{l.tagline}</p>
+        {(progress.visited.includes(id) || done > 0) && (
+          <p className={clsx("tnum mt-auto flex items-center gap-1.5 pt-3 text-xs", complete ? "font-bold text-ok" : "text-ink-2")}>
+            {complete && <TickIcon />}
+            {complete ? "All questions answered" : `${done} of ${total} questions answered`}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
 }

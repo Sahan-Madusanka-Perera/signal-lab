@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
@@ -114,7 +115,7 @@ function NeedSection() {
                 ctx.roundRect(x - 26, y - 15, 52, 30, 6);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = isEnd ? colour : palette.ink;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -127,7 +128,7 @@ function NeedSection() {
               const px = stops[0] + (stops[4] - stops[0]) * u;
               const colour = encrypted ? palette.series[2] : palette.series[4];
               ctx.save();
-              ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+              ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
               const tw = ctx.measureText(shown).width + 20;
               if (palette.isDark) {
                 ctx.shadowColor = colour;
@@ -160,14 +161,14 @@ function NeedSection() {
                 y + 44,
                 encrypted ? `sees: ${shiftCipher(PLAIN_MESSAGE, 7)}` : `sees: ${PLAIN_MESSAGE}`,
                 encrypted ? palette.series[2] : palette.series[4],
-                { size: 10, weight: 700, align: "center" },
+                { size: 11.5, weight: 700, align: "center" },
               );
               plot.text(
                 spy,
                 y + 58,
                 encrypted ? "meaningless without the key" : "the whole message, in plain text",
                 palette.inkFaint,
-                { size: 9, align: "center" },
+                { size: 11, align: "center" },
               );
             }}
           />
@@ -227,6 +228,7 @@ function KeysSection() {
       title="One key, or a pair of them"
       lead="Encryption turns a message into something unreadable, and a key is what turns it back. The whole difference between the two families is whether the key that locks is the same one that unlocks, and that single change is what makes secure communication between strangers possible at all."
     >
+      <Walkthrough id="encrypt" />
       <Panel
         title={mode === "symmetric" ? "Symmetric key encryption" : "Asymmetric key encryption"}
         subtitle={
@@ -259,10 +261,11 @@ function KeysSection() {
             insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
             draw={({ plot, ctx, palette, time, w, h }) => {
               const y = h * 0.42;
-              const aX = 52;
-              const bX = w - 52;
-              const encX = aX + (bX - aX) * 0.26;
-              const decX = aX + (bX - aX) * 0.74;
+              const narrow = w < 480;
+              const aX = narrow ? 36 : 52;
+              const bX = w - aX;
+              const encX = aX + (bX - aX) * (narrow ? 0.31 : 0.26);
+              const decX = aX + (bX - aX) * (narrow ? 0.69 : 0.74);
 
               ctx.save();
               ctx.strokeStyle = palette.gridMajor;
@@ -279,15 +282,15 @@ function KeysSection() {
                 ctx.strokeStyle = palette.series[1];
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.roundRect(x - 34, y - 20, 68, 40, 7);
+                ctx.roundRect(x - 31, y - 20, 62, 40, 7);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.series[1];
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(label, x, y - 5);
-                ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.ink;
                 ctx.fillText(sub, x, y + 9);
                 ctx.restore();
@@ -301,16 +304,16 @@ function KeysSection() {
                 ctx.lineWidth = 2;
                 ctx.setLineDash([]);
                 ctx.beginPath();
-                ctx.roundRect(x - 30, y - 17, 60, 34, 6);
+                ctx.roundRect(x - 28, y - 17, 56, 34, 6);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = colour;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(label, x, y + 0.5);
                 ctx.restore();
-                plot.text(x, y + 26, keyText, colour, { size: 9, weight: 700, align: "center" });
+                plot.text(x, y + (narrow && label === "decrypt" ? 40 : 26), keyText, colour, { size: 11, weight: 700, align: "center" });
               };
 
               const keyColour = mode === "symmetric" ? palette.series[0] : palette.series[3];
@@ -334,7 +337,7 @@ function KeysSection() {
               const colour = scrambled ? palette.series[3] : palette.series[2];
 
               ctx.save();
-              ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+              ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
               const tw = ctx.measureText(text).width + 18;
               if (palette.isDark) {
                 ctx.shadowColor = colour;
@@ -351,6 +354,8 @@ function KeysSection() {
               ctx.fillText(text, px, y - 36);
               ctx.restore();
 
+              // On a phone the second key label drops a line, so this starts lower.
+              const drop = narrow ? 60 : 44;
               if (mode === "symmetric") {
                 // The problem the whole of asymmetric encryption exists to solve.
                 ctx.save();
@@ -358,18 +363,18 @@ function KeysSection() {
                 ctx.lineWidth = 1.5;
                 ctx.setLineDash([4, 4]);
                 ctx.beginPath();
-                ctx.moveTo(encX, y + 44);
-                ctx.lineTo(decX, y + 44);
+                ctx.moveTo(encX, y + drop);
+                ctx.lineTo(decX, y + drop);
                 ctx.stroke();
                 ctx.restore();
-                plot.text((encX + decX) / 2, y + 50, "how does this key get across safely?", palette.series[4], {
-                  size: 9,
+                plot.text((encX + decX) / 2, y + drop + 6, "how does this key get across safely?", palette.series[4], {
+                  size: 11,
                   weight: 700,
                   align: "center",
                 });
               } else {
-                plot.text(w / 2, y + 50, "the public key can be shouted from the rooftops", palette.inkFaint, {
-                  size: 9,
+                plot.text(w / 2, y + drop + 6, "the public key can be shouted from the rooftops", palette.inkFaint, {
+                  size: 11,
                   align: "center",
                 });
               }
@@ -578,7 +583,7 @@ function SignSection() {
               const colL = narrow ? 14 : 26;
               const colR = w - (narrow ? 14 : 26);
               const midX = w / 2;
-              const boxW = Math.min(narrow ? 128 : 168, midX - colL - 18);
+              const boxW = Math.min(narrow ? 140 : 200, midX - colL - 10);
 
               const chip = (x: number, y: number, title: string, value: string, colour: string, strong = false) => {
                 ctx.save();
@@ -601,12 +606,12 @@ function SignSection() {
                   while (ctx.measureText(shown).width > max && shown.length > 3) shown = shown.slice(0, -2) + "…";
                   return shown;
                 };
-                ctx.font = '600 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '600 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.ink;
                 ctx.textAlign = "left";
                 ctx.textBaseline = "middle";
                 ctx.fillText(fit(title), x + 8, y + 12);
-                ctx.font = '700 11px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 12px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = colour;
                 ctx.fillText(fit(value), x + 8, y + 26);
                 ctx.restore();
@@ -630,22 +635,22 @@ function SignSection() {
                 ctx.restore();
               };
 
-              plot.text(colL, 8, "Sender", palette.inkFaint, { size: 10, weight: 700 });
-              plot.text(colR, 8, "Receiver", palette.inkFaint, { size: 10, weight: 700, align: "right" });
+              plot.text(colL, 8, "Sender", palette.inkFaint, { size: 11.5, weight: 700 });
+              plot.text(colR, 8, "Receiver", palette.inkFaint, { size: 11.5, weight: 700, align: "right" });
 
               const rowY = [26, 88, 150];
               const rX = colR - boxW;
 
               chip(colL, rowY[0], "message", message, palette.series[0]);
               arrow(colL + boxW / 2, rowY[0] + 38, rowY[1], palette.axis);
-              chip(colL, rowY[1], "digest of the message", String(digest(message, DEMO_KEYS.n)), palette.series[1]);
+              chip(colL, rowY[1], narrow ? "its digest" : "digest of the message", String(digest(message, DEMO_KEYS.n)), palette.series[1]);
               arrow(colL + boxW / 2, rowY[1] + 38, rowY[2], palette.axis);
-              chip(colL, rowY[2], "signed with the private key", String(signature), palette.series[2], true);
+              chip(colL, rowY[2], narrow ? "locked, private key" : "signed with the private key", String(signature), palette.series[2], true);
 
-              chip(rX, rowY[0], tampered ? "message as received (altered)" : "message as received", received, tampered ? palette.series[4] : palette.series[0], tampered);
+              chip(rX, rowY[0], narrow ? (tampered ? "received, altered" : "as received") : tampered ? "message as received (altered)" : "message as received", received, tampered ? palette.series[4] : palette.series[0], tampered);
               arrow(rX + boxW / 2, rowY[0] + 38, rowY[1], palette.axis);
-              chip(rX, rowY[1], "digest recomputed here", String(check.hash), palette.series[1]);
-              chip(rX, rowY[2], "opened with the public key", String(check.recovered), palette.series[3], true);
+              chip(rX, rowY[1], narrow ? "digest, made again" : "digest recomputed here", String(check.hash), palette.series[1]);
+              chip(rX, rowY[2], narrow ? "opened, public key" : "opened with the public key", String(check.recovered), palette.series[3], true);
 
               // The two things that travel.
               [rowY[0], rowY[2]].forEach((y, i) => {
@@ -658,9 +663,12 @@ function SignSection() {
                 ctx.lineTo(rX - 4, y + 19);
                 ctx.stroke();
                 ctx.restore();
-                plot.text(midX, y + 8, i === 1 ? "signature" : "message", palette.inkFaint, {
-                  size: 8,
+                if (narrow) return;
+                plot.text(midX, y + 19, i === 1 ? "signature" : "message", palette.inkFaint, {
+                  size: 11,
                   align: "center",
+                  baseline: "middle",
+                  chip: true,
                 });
               });
 
@@ -681,7 +689,7 @@ function SignSection() {
                 (rowY[1] + 38 + rowY[2]) / 2,
                 ok ? "equal ✓" : "different ✗",
                 verdictColour,
-                { size: 9, weight: 700, align: "right", baseline: "middle" },
+                { size: 11, weight: 700, align: "right", baseline: "middle" },
               );
             }}
           />
@@ -981,6 +989,7 @@ function ProtectSection() {
       title="Three defences, none of them enough on its own"
       lead="A firewall decides what may cross the boundary of the network. Antivirus software deals with what got in anyway. And the person at the keyboard decides whether either of those ever gets the chance to help, which is why the syllabus lists education alongside the software."
     >
+      <Walkthrough id="firewall" />
       <Panel
         title="Firewall rule tester"
         subtitle="Rules are checked from the top down, and the first one that matches decides. Anything not matched is blocked."
@@ -1010,8 +1019,8 @@ function ProtectSection() {
                 const outbound = traffic.direction === "out";
 
                 // Inside and outside.
-                plot.text(outX, y + 44, "the Internet", palette.inkFaint, { size: 9, align: "center" });
-                plot.text(netX, y + 44, "our network", palette.inkFaint, { size: 9, align: "center" });
+                plot.text(outX, y + 44, "the Internet", palette.inkFaint, { size: 11, align: "center" });
+                plot.text(netX, y + 44, "our network", palette.inkFaint, { size: 11, align: "center" });
 
                 ctx.save();
                 ctx.strokeStyle = palette.gridMajor;
@@ -1052,7 +1061,7 @@ function ProtectSection() {
                   ctx.stroke();
                 }
                 ctx.restore();
-                plot.text(wallX, y + 58, "firewall", wallColour, { size: 10, weight: 700, align: "center" });
+                plot.text(wallX, y + 58, "firewall", wallColour, { size: 11.5, weight: 700, align: "center" });
 
                 // The packet's run at the wall.
                 const cycle = (time * 0.42) % 1;
@@ -1064,7 +1073,7 @@ function ProtectSection() {
                 const colour = allowed ? palette.series[2] : palette.bad;
 
                 ctx.save();
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 const label = `${traffic.protocol} :${traffic.port}`;
                 const tw = ctx.measureText(label).width + 16;
                 if (palette.isDark) {
@@ -1090,7 +1099,7 @@ function ProtectSection() {
                     ? `allowed by rule ${verdict.rule?.id.toUpperCase()}`
                     : `blocked${verdict.rule ? ` by rule ${verdict.rule.id.toUpperCase()}` : ""}`,
                   colour,
-                  { size: 10, weight: 700, align: "center" },
+                  { size: 11.5, weight: 700, align: "center" },
                 );
               }}
             />
@@ -1188,7 +1197,7 @@ function ProtectSection() {
       <Panel
         title="Password lab"
         subtitle="Type an example, never a password you actually use. Nothing here leaves your browser."
-        actions={<Extra>the arithmetic behind a strong password</Extra>}
+        extra="the arithmetic behind a strong password"
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">

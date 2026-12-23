@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
-  Button,
   Callout,
-  Extra,
   Legend,
   Panel,
   Readout,
@@ -16,10 +15,8 @@ import {
   Segmented,
   Slider,
 } from "../components/ui";
-import { useReducedMotion } from "../lib/theme";
 import {
   ENCAP_STEPS,
-  FLOW,
   NETWORK_DEVICES,
   MODEL_DIFFERENCES,
   MODEL_MAP,
@@ -398,7 +395,7 @@ function UnitsSection() {
               rows.forEach((row, ri) => {
                 const y = top + ri * (rowH + gap);
                 plot.text(left - 10, y + rowH / 2, row.name, palette.inkFaint, {
-                  size: 10,
+                  size: 11.5,
                   weight: 700,
                   align: "right",
                   baseline: "middle",
@@ -420,12 +417,12 @@ function UnitsSection() {
                   ctx.stroke();
 
                   if (bw > 30) {
-                    ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                    ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                     ctx.fillStyle = b.label === "Data" || b.hatch ? colour : palette.bg;
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
                     ctx.fillText(b.label, x + bw / 2, y + rowH / 2 - 4);
-                    ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                    ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                     ctx.fillText(`${b.bytes} B`, x + bw / 2, y + rowH / 2 + 7);
                   }
                   ctx.restore();
@@ -449,7 +446,7 @@ function UnitsSection() {
               // The frame as bits on the medium.
               const bitsY = top + 4 * (rowH + gap) + 6;
               plot.text(left - 10, bitsY + 10, "Bits", palette.inkFaint, {
-                size: 10,
+                size: 11.5,
                 weight: 700,
                 align: "right",
                 baseline: "middle",
@@ -470,7 +467,7 @@ function UnitsSection() {
               ctx.stroke();
               ctx.restore();
               plot.text(right, bitsY + 30, `${enc.bitsOnWire.toLocaleString("en-GB")} bits on the wire`, palette.inkFaint, {
-                size: 9,
+                size: 11,
                 align: "right",
               });
             }}
@@ -569,7 +566,7 @@ function UnitsSection() {
 
         <Panel
           title="Why the smallest messages are the most expensive"
-          actions={<Extra>frame padding and efficiency</Extra>}
+          extra="frame padding and efficiency"
         >
           <Reveal label="Work it out">
             <p className="max-w-[58ch]">
@@ -591,249 +588,17 @@ function UnitsSection() {
  * ================================================================== */
 
 function FlowSection() {
-  const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const reduced = useReducedMotion();
-  const posRef = useRef({ x: 0, y: 0, size: 0 });
-  const cur = FLOW[step];
-
-  useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => setStep((s) => (s + 1) % FLOW.length), 2000);
-    return () => clearInterval(id);
-  }, [playing]);
-
   return (
     <Section
       id="flow"
       title="Down one stack, across, and up the other"
       lead="Here is the whole model in motion. Data goes down the sender's stack, gaining a header at each layer; it crosses the medium as nothing but bits; then it climbs the receiver's stack, losing exactly the header its opposite number added. Each layer only ever reads what the matching layer at the far end wrote."
     >
-      <Panel
-        title={`Step ${step + 1} of ${FLOW.length}: ${cur.title}`}
-        subtitle={cur.detail}
-        actions={
-          <div className="flex flex-wrap gap-1.5">
-            <Button size="sm" onClick={() => setPlaying((p) => !p)}>
-              {playing ? "Pause" : "Play"}
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setPlaying(false);
-                setStep((s) => Math.max(0, s - 1));
-              }}
-              disabled={step === 0}
-            >
-              Back
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                setPlaying(false);
-                setStep((s) => (s + 1) % FLOW.length);
-              }}
-            >
-              {step === FLOW.length - 1 ? "Start again" : "Next"}
-            </Button>
-          </div>
-        }
-      >
-        <Scope height={292}>
-          <ScopeCanvas
-            label={`Data flow between two hosts using the TCP/IP model. Step ${step + 1}: ${cur.title}. The unit is currently a ${cur.unit}.`}
-            animate={!reduced}
-            deps={[step, reduced]}
-            bounds={{ x0: 0, x1: 1, y0: 0, y1: 1 }}
-            insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
-            draw={({ plot, ctx, palette, w }) => {
-              const narrow = w < 520;
-              const boxW = narrow ? 96 : 132;
-              const boxH = 34;
-              const gapY = 12;
-              const top = 28;
-              const senderX = narrow ? 12 : 28;
-              const recvX = w - boxW - (narrow ? 12 : 28);
-              const rowY = (i: number) => top + i * (boxH + gapY);
-              const wireY = rowY(3) + boxH + 40;
-
-              // The unit travels in a lane beside each stack rather than over it,
-              // so a layer's name is never hidden by the thing passing through it.
-              const bandW = narrow ? 8 : 13;
-              const unitBase = narrow ? 26 : 40;
-              const halfMax = (unitBase + 3 * bandW) / 2;
-              const laneL = Math.min(senderX + boxW + halfMax + 4, w / 2 - halfMax - 6);
-              const laneR = Math.max(recvX - halfMax - 4, w / 2 + halfMax + 6);
-
-              plot.text(senderX + boxW / 2, 10, "Sender", palette.inkFaint, { size: 10, weight: 700, align: "center" });
-              plot.text(recvX + boxW / 2, 10, "Receiver", palette.inkFaint, { size: 10, weight: 700, align: "center" });
-
-              // Peer-to-peer links: the layer a layer really talks to.
-              TCPIP_LAYERS.forEach((l, i) => {
-                const lit = cur.layer === i;
-                ctx.save();
-                ctx.strokeStyle = lit ? palette.series[l.series] : palette.grid;
-                ctx.lineWidth = lit ? 1.6 : 1;
-                ctx.setLineDash([4, 4]);
-                ctx.globalAlpha = lit ? 0.9 : 0.5;
-                ctx.beginPath();
-                ctx.moveTo(senderX + boxW + 4, rowY(i) + boxH / 2);
-                ctx.lineTo(recvX - 4, rowY(i) + boxH / 2);
-                ctx.stroke();
-                ctx.restore();
-              });
-
-              // The stacks.
-              const drawStack = (x: number, side: "sender" | "receiver") => {
-                TCPIP_LAYERS.forEach((l, i) => {
-                  const active = cur.side === side && cur.layer === i;
-                  const colour = palette.series[l.series];
-                  const y = rowY(i);
-                  ctx.save();
-                  if (active && palette.isDark) {
-                    ctx.shadowColor = colour;
-                    ctx.shadowBlur = 14;
-                  }
-                  ctx.fillStyle = palette.bg;
-                  ctx.strokeStyle = active ? colour : palette.axis;
-                  ctx.lineWidth = active ? 2.2 : 1.3;
-                  ctx.beginPath();
-                  ctx.roundRect(x, y, boxW, boxH, 6);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.shadowBlur = 0;
-                  ctx.font = `${active ? 700 : 600} ${narrow ? 8.5 : 10}px "JetBrains Mono Variable", ui-monospace, monospace`;
-                  ctx.fillStyle = active ? colour : palette.ink;
-                  ctx.textAlign = "center";
-                  ctx.textBaseline = "middle";
-                  ctx.fillText(l.name, x + boxW / 2, y + boxH / 2);
-                  ctx.restore();
-                });
-              };
-              drawStack(senderX, "sender");
-              drawStack(recvX, "receiver");
-
-              // The path the data physically takes: down one side, across the
-              // medium, and up the other.
-              ctx.save();
-              ctx.strokeStyle = palette.gridMajor;
-              ctx.lineWidth = 2.4;
-              ctx.lineJoin = "round";
-              ctx.beginPath();
-              ctx.moveTo(laneL, rowY(0));
-              ctx.lineTo(laneL, wireY);
-              ctx.lineTo(laneR, wireY);
-              ctx.lineTo(laneR, rowY(0));
-              ctx.stroke();
-              ctx.lineWidth = 1;
-              ctx.setLineDash([2, 3]);
-              ctx.globalAlpha = 0.7;
-              TCPIP_LAYERS.forEach((_, i) => {
-                ctx.beginPath();
-                ctx.moveTo(senderX + boxW, rowY(i) + boxH / 2);
-                ctx.lineTo(laneL, rowY(i) + boxH / 2);
-                ctx.moveTo(recvX, rowY(i) + boxH / 2);
-                ctx.lineTo(laneR, rowY(i) + boxH / 2);
-                ctx.stroke();
-              });
-              ctx.restore();
-              plot.text((laneL + laneR) / 2, wireY + 12, "the medium: bits only", palette.inkFaint, {
-                size: 9,
-                align: "center",
-              });
-
-              // Where the unit should be for this step, and how big it is.
-              const target =
-                cur.side === "wire"
-                  ? { x: (laneL + laneR) / 2, y: wireY, size: 3 }
-                  : {
-                      x: cur.side === "sender" ? laneL : laneR,
-                      y: rowY(cur.layer ?? 0) + boxH / 2,
-                      size: cur.side === "sender" ? (cur.layer ?? 0) : (cur.layer ?? 0) - 1,
-                    };
-
-              const p = posRef.current;
-              const k = reduced ? 1 : 0.16;
-              // Snap on a first paint, then ease, so a step change reads as movement.
-              if (p.x === 0 && p.y === 0) Object.assign(p, target);
-              p.x += (target.x - p.x) * k;
-              p.y += (target.y - p.y) * k;
-              p.size += (target.size - p.size) * k;
-
-              // The unit itself: one band per header it is currently carrying.
-              const bands = Math.max(0, Math.round(p.size));
-              const unitW = unitBase + bands * bandW;
-              const colour = palette.series[cur.side === "wire" ? 3 : TCPIP_LAYERS[cur.layer ?? 0].series];
-              ctx.save();
-              if (palette.isDark) {
-                ctx.shadowColor = colour;
-                ctx.shadowBlur = 14;
-              }
-              ctx.fillStyle = colour;
-              ctx.beginPath();
-              ctx.roundRect(p.x - unitW / 2, p.y - 10, unitW, 20, 5);
-              ctx.fill();
-              ctx.shadowBlur = 0;
-              // Header stripes stack up on the left as the unit descends.
-              for (let i = 0; i < bands; i++) {
-                ctx.fillStyle = palette.bg;
-                ctx.globalAlpha = 0.34;
-                ctx.fillRect(p.x - unitW / 2 + 3 + i * bandW, p.y - 7, bandW - 3, 14);
-              }
-              ctx.globalAlpha = 1;
-              ctx.font = `700 ${narrow ? 8 : 9}px "JetBrains Mono Variable", ui-monospace, monospace`;
-              ctx.fillStyle = palette.bg;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(cur.unit, p.x + (bands * bandW) / 2, p.y + 0.5);
-              ctx.restore();
-            }}
-          />
-        </Scope>
-
-        <ol className="mt-4 flex flex-wrap gap-1.5">
-          {FLOW.map((f, i) => (
-            <li key={f.title}>
-              <button
-                type="button"
-                onClick={() => {
-                  setPlaying(false);
-                  setStep(i);
-                }}
-                aria-label={`Step ${i + 1}: ${f.title}`}
-                aria-current={i === step}
-                className={clsx(
-                  "tnum h-6 w-6 rounded-md font-mono text-2xs font-semibold transition-colors",
-                  i === step
-                    ? "bg-brand text-brand-ink"
-                    : i < step
-                      ? "bg-ok-wash text-ok"
-                      : "bg-surface-2 text-ink-3 hover:text-ink",
-                )}
-              >
-                {i + 1}
-              </button>
-            </li>
-          ))}
-        </ol>
-
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 border-t border-line pt-4 sm:grid-cols-3">
-          <Readout label="Where" value={cur.side === "wire" ? "On the medium" : cur.side === "sender" ? "Sending host" : "Receiving host"} />
-          <Readout
-            label="Layer"
-            value={cur.layer === null ? "—" : TCPIP_LAYERS[cur.layer].name}
-            tone="brand"
-            sub={cur.layer === null ? "between the two hosts" : `TCP/IP layer ${TCPIP_LAYERS[cur.layer].n}`}
-          />
-          <Readout label="Unit is called" value={cur.unit} sub="its name at this point" />
-        </div>
-      </Panel>
-
+      <Walkthrough id="layers" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         <Callout kind="note" title="Two conversations at once">
-          The dotted lines are the conversation each layer <em>thinks</em> it is having: TCP at one end appears
-          to talk straight to TCP at the other. The solid path down, across and up is what physically happens.
+          Each layer <em>thinks</em> it is talking straight to the matching layer at the other end: TCP to TCP, IP to
+          IP. The path down, across and up is what physically happens.
           Both descriptions are correct, and the model is what lets you use whichever is more useful.
         </Callout>
 
@@ -873,7 +638,7 @@ function DevicesSection() {
         title="Placed by layer"
         subtitle="Select a device to see what it reads and what that lets it do."
       >
-        <Scope height={228}>
+        <Scope height={276}>
           <ScopeCanvas
             label={`Networking devices arranged by OSI layer. ${NETWORK_DEVICES.map((d) => `${d.name} at layer ${d.osiLayer}`).join("; ")}.`}
             deps={[pick]}
@@ -881,7 +646,7 @@ function DevicesSection() {
             insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
             draw={({ plot, ctx, palette, w, h }) => {
               const narrow = w < 560;
-              const gutter = narrow ? 58 : 92;
+              const gutter = narrow ? 8 : 122;
               // One row per layer that actually has a device on it.
               const rows = [7, 4, 3, 2, 1];
               const rowH = (h - 34) / rows.length;
@@ -899,10 +664,10 @@ function DevicesSection() {
                 ctx.lineTo(w - 8, y + rowH / 2);
                 ctx.stroke();
                 ctx.restore();
-                plot.text(gutter - 12, y, `${n} ${narrow ? l.name.slice(0, 5) : l.name}`, colour, {
-                  size: narrow ? 8.5 : 10,
+                plot.text(narrow ? gutter + 4 : gutter - 12, narrow ? y - 15 : y, `${n} ${l.name}`, colour, {
+                  size: 11,
                   weight: 700,
-                  align: "right",
+                  align: narrow ? "left" : "right",
                   baseline: "middle",
                 });
               });
@@ -910,11 +675,11 @@ function DevicesSection() {
               // Devices spread along their layer's row.
               rows.forEach((n) => {
                 const on = NETWORK_DEVICES.filter((d) => d.osiLayer === n);
-                const y = yOf(n);
+                const y = yOf(n) + (narrow ? 7 : 0);
                 on.forEach((d, i) => {
                   const active = d.id === pick;
                   const colour = palette.series[OSI_LAYERS.find((x) => x.n === n)!.series];
-                  const bw = Math.min(narrow ? 74 : 104, (w - gutter - 16) / on.length - 8);
+                  const bw = Math.min(narrow ? 74 : 112, (w - gutter - 16) / on.length - 8);
                   const x = gutter + 4 + i * (bw + 8);
                   ctx.save();
                   if (active && palette.isDark) {
@@ -931,11 +696,11 @@ function DevicesSection() {
                   ctx.stroke();
                   ctx.shadowBlur = 0;
                   ctx.globalAlpha = 1;
-                  ctx.font = `${active ? 700 : 600} ${narrow ? 8 : 9}px "JetBrains Mono Variable", ui-monospace, monospace`;
+                  ctx.font = `${active ? 700 : 600} ${narrow ? 9.5 : 11}px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace`;
                   ctx.fillStyle = active ? palette.bg : colour;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
-                  const short = d.name.replace("Wireless access point", "Access point").replace("Network interface card", "NIC");
+                  const short = d.name.replace("Wireless access point", narrow ? "Wi-Fi AP" : "Access point").replace("Network interface card", "NIC");
                   let text = short;
                   while (ctx.measureText(text).width > bw - 8 && text.length > 3) text = text.slice(0, -2) + "…";
                   ctx.fillText(text, x + bw / 2, y + 0.5);

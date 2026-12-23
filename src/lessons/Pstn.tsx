@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
@@ -122,7 +123,7 @@ function PstnSection() {
                     ctx.stroke();
                   }
                   ctx.restore();
-                  plot.text(n.x, y + 26, n.label, palette.ink, { size: 10, weight: 600, align: "center" });
+                  plot.text(n.x, y + 26, n.label, palette.ink, { size: 11.5, weight: 600, align: "center" });
                 });
               }}
             />
@@ -166,7 +167,7 @@ function PstnSection() {
 
                 plot.measure(300, 3400, 1.03, palette.series[0], "≈ 3100 Hz usable", { above: false });
                 plot.xTicks(1000, (v) => (v === 0 ? "0" : `${v / 1000}k`));
-                plot.text(plot.right, plot.bottom + 12, "Hz", palette.ink, { size: 9, align: "right" });
+                plot.text(plot.right, plot.bottom + 12, "Hz", palette.ink, { size: 11, align: "right" });
                 plot.axisFrame();
               }}
             />
@@ -244,6 +245,7 @@ function LinkSection() {
       title="Two computers, two modems, one telephone line"
       lead="This is the schematic the syllabus asks you to be able to draw. Follow one byte across it: it leaves computer A as a square digital signal, is turned into an analog tone by modem A, crosses the PSTN as sound the network is happy to carry, and is turned back into bits by modem B."
     >
+      <Walkthrough id="modem" />
       <Panel
         title="End-to-end link"
         subtitle="Each panel shows the actual signal at that point in the chain."
@@ -633,7 +635,7 @@ function PcmSection() {
 
                   plot.yTicks([-1, 0, 1], (v) => `${v}`);
                   plot.text(plot.right - 4, plot.top + 2, `${result.levels} levels`, palette.inkFaint, {
-                    size: 9,
+                    size: 11,
                     align: "right",
                   });
                 }}

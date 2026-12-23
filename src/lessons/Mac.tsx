@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
@@ -110,6 +111,7 @@ function MacAddressSection() {
       title="Every interface carries a 48-bit name"
       lead="A MAC address is burned into the network interface when it is manufactured. It is 48 bits long, written as six blocks of two hexadecimal digits, and because each hex digit stands for exactly four bits, the whole address is really twelve nibbles. Click a block below to open it up."
     >
+      <Walkthrough id="arp" />
       <Panel
         title="Address anatomy"
         subtitle="The first three bytes name the manufacturer; the last three name the individual card."
@@ -260,43 +262,46 @@ function FrameSection() {
     >
       <Panel
         title="Ethernet frame layout"
-        subtitle="Drawn to scale. Click a field to see what it is for."
+        subtitle="The bar is drawn to scale. Choose a field to see what it is for."
         actions={
           <Badge tone="brand">
             {total.toLocaleString()} bytes total
           </Badge>
         }
       >
-        <div className="flex w-full overflow-hidden rounded-lg border border-line" style={{ height: 62 }}>
-          {FRAME_FIELDS.map((f, i) => {
-            const isOpen = f.name === openField;
-            const w = widths[i];
-            return (
-              <button
-                key={f.name}
-                type="button"
-                onClick={() => setOpenField(f.name)}
-                title={`${f.name}: ${Array.isArray(f.bytes) ? `${payload} bytes` : `${f.bytes} bytes`}`}
-                className={clsx(
-                  "group relative flex min-w-0 shrink-0 flex-col items-center justify-center border-r border-line px-1 text-center transition-colors last:border-r-0",
-                  isOpen ? "bg-brand-wash" : "bg-surface-2 hover:bg-surface-3",
-                )}
-                style={{ flexBasis: `${(w / total) * 100}%`, flexGrow: Array.isArray(f.bytes) ? 1 : 0 }}
-              >
-                <span
-                  aria-hidden
-                  className="absolute inset-x-0 top-0 h-[3px]"
-                  style={{ background: `var(--s${f.series + 1})` }}
-                />
-                <span className="truncate text-2xs font-semibold text-ink">
-                  {w / total > 0.09 ? f.name : f.name.split(" ")[0]}
-                </span>
-                <span className="tnum truncate font-mono text-2xs text-ink-3">
-                  {Array.isArray(f.bytes) ? payload : f.bytes} B
-                </span>
-              </button>
-            );
-          })}
+        {/* The bar is to scale, which makes most fields too thin to name or
+            press. The buttons under it do both. */}
+        <div aria-hidden className="flex h-5 w-full overflow-hidden rounded-md border border-line-strong">
+          {FRAME_FIELDS.map((f, i) => (
+            <span
+              key={f.name}
+              className="min-w-[3px] border-r border-surface transition-opacity last:border-r-0"
+              style={{
+                flexBasis: `${(widths[i] / total) * 100}%`,
+                flexGrow: Array.isArray(f.bytes) ? 1 : 0,
+                background: `var(--s${f.series + 1})`,
+                opacity: f.name === openField ? 1 : 0.55,
+              }}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {FRAME_FIELDS.map((f, i) => (
+            <button
+              key={f.name}
+              type="button"
+              aria-pressed={f.name === openField}
+              onClick={() => setOpenField(f.name)}
+              className={clsx(
+                "flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold text-ink transition-colors",
+                f.name === openField ? "border-ink bg-surface-3" : "border-line-strong bg-surface hover:bg-surface-2",
+              )}
+            >
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: `var(--s${f.series + 1})` }} />
+              {f.name}
+              <span className="tnum font-mono text-xs font-normal text-ink-2">{widths[i]} B</span>
+            </button>
+          ))}
         </div>
 
         <div
@@ -380,6 +385,7 @@ function AccessSection() {
       title="From ALOHA to Ethernet"
       lead="On a shared medium two stations that transmit at the same moment destroy each other's frames. The history of local networking is the history of getting better at avoiding that. Raise the traffic below and watch each protocol cope, or fail to."
     >
+      <Walkthrough id="csma-cd" />
       <Panel
         title={info.long}
         subtitle={info.rule}
@@ -762,9 +768,10 @@ function DeliverySection() {
                 draw={({ plot, ctx, palette, time, w, h }) => {
                   const busY = h * 0.7;
                   const nodeY = h * 0.3;
-                  const x0 = 34;
-                  const x1 = w - 34;
-                  const xs = hosts.map((_, i) => x0 + 40 + ((x1 - x0 - 80) * i) / (hosts.length - 1));
+                  const x0 = w < 480 ? 6 : 34;
+                  const x1 = w - x0;
+                  const pad = w < 480 ? 32 : 40;
+                  const xs = hosts.map((_, i) => x0 + pad + ((x1 - x0 - pad * 2) * i) / (hosts.length - 1));
 
                   ctx.save();
                   ctx.strokeStyle = palette.gridMajor;
@@ -825,7 +832,7 @@ function DeliverySection() {
                     ctx.fill();
                     ctx.stroke();
                     ctx.shadowBlur = 0;
-                    ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                    ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                     ctx.fillStyle = colour;
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
@@ -833,12 +840,13 @@ function DeliverySection() {
                     ctx.restore();
 
                     if (i === 0) {
-                      plot.text(x, nodeY - 30, "sender", palette.series[0], { size: 9, align: "center", weight: 700 });
+                      plot.text(x, nodeY - 30, "sender", palette.series[0], { size: 11, align: "center", weight: 700 });
                     } else if (arrived) {
                       plot.text(x, nodeY + 24, keeps ? "keeps it" : "discards it", colour, {
-                        size: 9,
+                        size: 11,
                         align: "center",
                         weight: 700,
+                        chip: true,
                       });
                     }
                   });

@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
@@ -126,19 +127,19 @@ function IspSection() {
                 ctx.roundRect(n.x - boxW / 2, n.y - 17, boxW, 34, 6);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = `700 ${narrow ? 8.5 : 9.5}px "JetBrains Mono Variable", ui-monospace, monospace`;
+                ctx.font = `700 ${narrow ? 8.5 : 9.5}px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace`;
                 ctx.fillStyle = palette.series[n.series];
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText(n.label, n.x, n.y - 5);
-                ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.ink;
                 ctx.fillText(n.sub, n.x, n.y + 8);
                 ctx.restore();
               });
 
               plot.text(w / 2, h - 14, "no single owner, just networks that agree to carry each other's traffic", palette.inkFaint, {
-                size: 9,
+                size: 11,
                 align: "center",
               });
             }}
@@ -222,7 +223,7 @@ function AccessSection() {
               [0, 200e3, 400e3, 600e3, 800e3, 1e6].forEach((f) => {
                 plot.vLine(f, palette.grid, { alpha: 0.8 });
               });
-              plot.xTicks(200e3, (v) => (v === 0 ? "0" : `${Math.round(v / 1000)} kHz`), { size: 9 });
+              plot.xTicks(plot.plotW < 480 ? 400e3 : 200e3, (v) => (v === 0 ? "0" : `${Math.round(v / 1000)} kHz`), { size: 11 });
 
               // One label row per band, so the 4 kHz voice band (three pixels
               // wide at this scale) is still readable next to a 1 MHz one.
@@ -257,8 +258,8 @@ function AccessSection() {
                 ctx.stroke();
                 ctx.restore();
 
-                plot.text(mid + 6, labelY, `${b.name} · ${widthText}`, colour, { size: 10, weight: 700 });
-                plot.text(mid + 6, labelY + 12, b.what, palette.inkFaint, { size: 9 });
+                plot.text(mid + 6, labelY, `${b.name} · ${widthText}`, colour, { size: 11.5, weight: 700, chip: true });
+                plot.text(mid + 6, labelY + 13, b.what, palette.inkFaint, { size: 11, chip: true });
               });
 
               if (dial) {
@@ -267,10 +268,10 @@ function AccessSection() {
                   plot.top + 12 + rowH,
                   "everything above 4 kHz goes to waste",
                   palette.inkFaint,
-                  { size: 9 },
+                  { size: 11 },
                 );
               }
-              plot.text(plot.left, plot.bottom + 24, "frequency on the copper pair", palette.inkFaint, { size: 9 });
+              plot.text(plot.left, plot.bottom + 24, "frequency on the copper pair", palette.inkFaint, { size: 11 });
             }}
           />
         </Scope>
@@ -528,6 +529,7 @@ function NatSection() {
       title="Network Address Translation"
       lead="A packet leaving your house cannot carry 192.168.1.10 as its source, because no reply could ever find its way back. So the router rewrites the source address to its own public one on the way out, and rewrites it back on the way in. The table it keeps to remember which reply belongs to which device is the whole of NAT."
     >
+      <Walkthrough id="nat" />
       <Panel
         title="Translation lab"
         subtitle="Send a request from a device and watch the header being rewritten in both directions."
@@ -554,9 +556,9 @@ function NatSection() {
               insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
               draw={({ plot, ctx, palette, time, w, h }) => {
                 const narrow = w < 480;
-                const hostX = narrow ? 44 : 58;
+                const hostX = narrow ? 48 : 58;
                 const routerX = w * 0.5;
-                const serverX = w - (narrow ? 44 : 58);
+                const serverX = w - (narrow ? 50 : 58);
                 const rowY = (i: number) => 42 + i * 56;
                 const midY = rowY(1);
 
@@ -582,16 +584,16 @@ function NatSection() {
                   ctx.strokeStyle = on ? colour : palette.axis;
                   ctx.lineWidth = on ? 2.2 : 1.4;
                   ctx.beginPath();
-                  ctx.roundRect(hostX - (narrow ? 38 : 46), rowY(i) - 16, narrow ? 76 : 92, 32, 6);
+                  ctx.roundRect(hostX - (narrow ? 44 : 46), rowY(i) - 16, narrow ? 88 : 92, 32, 6);
                   ctx.fill();
                   ctx.stroke();
                   ctx.shadowBlur = 0;
-                  ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = on ? colour : palette.ink;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
                   ctx.fillText(hst.name, hostX, rowY(i) - 5);
-                  ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = palette.ink;
                   ctx.fillText(hst.ip, hostX, rowY(i) + 8);
                   ctx.restore();
@@ -609,7 +611,7 @@ function NatSection() {
 
                 [
                   { x: routerX, label: "Router", sub: "NAT", wBox: 60, colour: palette.brand },
-                  { x: serverX, label: "Server", sub: REMOTE.ip, wBox: narrow ? 80 : 96, colour: palette.series[4] },
+                  { x: serverX, label: "Server", sub: REMOTE.ip, wBox: narrow ? 92 : 96, colour: palette.series[4] },
                 ].forEach((n) => {
                   ctx.save();
                   ctx.fillStyle = palette.bg;
@@ -619,12 +621,12 @@ function NatSection() {
                   ctx.roundRect(n.x - n.wBox / 2, midY - 20, n.wBox, 40, 7);
                   ctx.fill();
                   ctx.stroke();
-                  ctx.font = '700 9.5px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = n.colour;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
                   ctx.fillText(n.label, n.x, midY - 6);
-                  ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = palette.ink;
                   ctx.fillText(n.sub, n.x, midY + 8);
                   ctx.restore();
@@ -632,7 +634,7 @@ function NatSection() {
 
                 if (!active) {
                   plot.text(w / 2, h - 18, "choose a device to send a request", palette.inkFaint, {
-                    size: 10,
+                    size: 11.5,
                     align: "center",
                   });
                   return;
@@ -674,7 +676,7 @@ function NatSection() {
                   const chipX = narrow ? w / 2 : pos.x;
                   const chipY = narrow ? 14 : pos.y - 23;
                   ctx.save();
-                  ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   const tw = ctx.measureText(label).width + 16;
                   if (palette.isDark) {
                     ctx.shadowColor = colour;
@@ -692,7 +694,7 @@ function NatSection() {
                   ctx.restore();
                   if (!narrow) {
                     plot.text(chipX, chipY - 17, outbound ? "source" : "destination", palette.inkFaint, {
-                      size: 8,
+                      size: 10,
                       align: "center",
                     });
                   }
@@ -710,7 +712,7 @@ function NatSection() {
                   h - 18,
                   outbound ? "request going out: source address rewritten" : "reply coming back: destination address restored",
                   outbound ? palette.series[1] : palette.series[2],
-                  { size: 10, weight: 700, align: "center" },
+                  { size: 11.5, weight: 700, align: "center" },
                 );
               }}
             />
@@ -875,6 +877,7 @@ function ProxySection() {
       title="A stand-in that fetches on your behalf"
       lead="A proxy server sits between the client machines and the Internet. Instead of connecting to a site directly, a computer asks the proxy, and the proxy makes the request for it. Every reply passes back through the same place, which is what makes caching, filtering and a single point of contact possible at once."
     >
+      <Walkthrough id="proxy" />
       <Panel
         title="Cache hit or cache miss"
         subtitle="Request the same page twice and watch where the second request stops."
@@ -921,14 +924,14 @@ function ProxySection() {
                 ctx.restore();
 
                 plot.text((proxyX + originX) / 2, y + 26, "the ISP link", palette.inkFaint, {
-                  size: 9,
+                  size: 11,
                   align: "center",
                 });
 
                 const boxes = [
                   { x: clientX, label: "Client", sub: "a lab PC", colour: palette.series[0] },
                   { x: proxyX, label: "Proxy", sub: `${cache.length} cached`, colour: palette.series[2] },
-                  { x: originX, label: "Origin", sub: "the real site", colour: palette.series[4] },
+                  { x: originX, label: "Origin", sub: "real site", colour: palette.series[4] },
                 ];
                 boxes.forEach((b) => {
                   ctx.save();
@@ -939,12 +942,12 @@ function ProxySection() {
                   ctx.roundRect(b.x - 36, y - 19, 72, 38, 7);
                   ctx.fill();
                   ctx.stroke();
-                  ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = b.colour;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
                   ctx.fillText(b.label, b.x, y - 5);
-                  ctx.font = '500 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '500 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = palette.ink;
                   ctx.fillText(b.sub, b.x, y + 9);
                   ctx.restore();
@@ -952,7 +955,7 @@ function ProxySection() {
 
                 if (lastUrl === null) {
                   plot.text(w / 2, h - 16, "request a page to see what happens", palette.inkFaint, {
-                    size: 10,
+                    size: 11.5,
                     align: "center",
                   });
                   return;
@@ -982,7 +985,7 @@ function ProxySection() {
                   h - 16,
                   hit ? "cache hit: the ISP link is not used at all" : "cache miss: fetched from the origin, and kept",
                   colour,
-                  { size: 10, weight: 700, align: "center" },
+                  { size: 11.5, weight: 700, align: "center" },
                 );
               }}
             />
