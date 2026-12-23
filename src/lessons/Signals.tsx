@@ -280,7 +280,7 @@ function WaveLab() {
 
                   // Axis labels
                   plot.yTicks([-4, -2, 0, 2, 4], (v) => `${v}`);
-                  plot.text(10, plot.top - 6, "V", palette.ink, { size: 10, weight: 600 });
+                  plot.text(10, plot.top - 6, "V", palette.ink, { size: 11.5, weight: 600 });
                   if (isTime) {
                     plot.xTicks(span / 4, (v) => `${Number(v.toFixed(2))} ms`);
                   } else {
@@ -519,7 +519,7 @@ function PhaseSection() {
                   ctx.strokeStyle = palette.bg;
                   ctx.stroke();
                   ctx.restore();
-                  plot.text(x + 8, y - 4, tag, color, { size: 10, weight: 700 });
+                  plot.text(x + 8, y - 4, tag, color, { size: 11.5, weight: 700 });
                 };
 
                 drawPhasor(ang, palette.series[0], "A");
@@ -553,12 +553,12 @@ function PhaseSection() {
                   plot.trace(a, palette.series[0], { glow: 10 });
                   plot.trace(b, palette.series[3], { glow: 10 });
                   plot.text(plot.right + 8, plot.sy(a[N - 1]), "Wave A", palette.series[0], {
-                    size: 10,
+                    size: 11.5,
                     weight: 700,
                     baseline: "middle",
                   });
                   plot.text(plot.right + 8, plot.sy(b[N - 1]), "Wave B", palette.series[3], {
-                    size: 10,
+                    size: 11.5,
                     weight: 700,
                     baseline: "middle",
                   });
@@ -666,9 +666,9 @@ function AnalogVsDigital() {
               plot.trace(analog, palette.series[0], { width: 2, glow: 8 });
               plot.trace(digital, palette.series[1], { width: 2, glow: 8 });
 
-              plot.text(plot.right + 8, plot.top + 4, "Analog", palette.series[0], { size: 10, weight: 700 });
-              plot.text(plot.right + 8, plot.top + 20, `Digital`, palette.series[1], { size: 10, weight: 700 });
-              plot.text(plot.right + 8, plot.top + 34, `${levels} levels`, palette.inkFaint, { size: 10 });
+              plot.text(plot.right + 8, plot.top + 4, "Analog", palette.series[0], { size: 11.5, weight: 700 });
+              plot.text(plot.right + 8, plot.top + 20, `Digital`, palette.series[1], { size: 11.5, weight: 700 });
+              plot.text(plot.right + 8, plot.top + 34, `${levels} levels`, palette.inkFaint, { size: 11.5 });
               plot.yTicks([-1, 0, 1], (v) => `${v}`);
               plot.xTicks(1, (v) => (v === 0 ? "" : `${v}`));
             }}

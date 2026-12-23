@@ -3,20 +3,17 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
-  Button,
   Callout,
   Legend,
   Panel,
-  Readout,
   Scope,
   Segmented,
 } from "../components/ui";
-import { TAU } from "../lib/signal";
 import {
   APP_MODELS,
-  DNS_RESOLUTION,
   DNS_TREE,
   FTP_FACTS,
   HTTP_REQUEST,
@@ -141,6 +138,11 @@ function TreeSection() {
             draw={({ plot, ctx, palette, w, h }) => {
               type Placed = { node: DnsNode; x: number; y: number; depth: number; onPath: boolean };
               const placed: Placed[] = [];
+              // On a phone the tree takes the whole width, and neighbours on the
+              // crowded third row step down in turn so that no two names touch.
+              const narrow = w < 560;
+              const edge = narrow ? 2 : 62;
+              const seen: number[] = [];
               const levelY = [26, 96, 172, 248].map((v) => (v / 280) * h);
 
               // Lay the leaves out evenly, then centre each parent over its children.
@@ -151,7 +153,7 @@ function TreeSection() {
               };
               collect(DNS_TREE);
               const leafX = new Map<DnsNode, number>();
-              leaves.forEach((n, i) => leafX.set(n, 40 + ((w - 80) * (i + 0.5)) / leaves.length));
+              leaves.forEach((n, i) => leafX.set(n, edge + ((w - edge * 2) * (i + 0.5)) / leaves.length));
 
               const place = (n: DnsNode, depth: number, trail: string[]): number => {
                 const label = n.kind === "root" ? "" : n.label;
@@ -164,7 +166,9 @@ function TreeSection() {
                 }
                 // A node is on the path when its trail is a prefix of the selection.
                 const onPath = nextTrail.every((seg, i) => path[i] === seg);
-                placed.push({ node: n, x, y: levelY[depth], depth, onPath });
+                seen[depth] = (seen[depth] ?? 0) + 1;
+                const step = narrow && depth === 2 && seen[depth] % 2 === 0 ? 27 : 0;
+                placed.push({ node: n, x, y: levelY[depth] - 8 * Number(narrow && depth === 2) + step, depth, onPath });
                 return x;
               };
               place(DNS_TREE, 0, []);
@@ -201,9 +205,9 @@ function TreeSection() {
                 const colour = p.onPath ? palette.series[0] : kindColour[p.node.kind];
                 const text = p.node.kind === "root" ? "root" : p.node.label;
                 ctx.save();
-                ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 const tw = ctx.measureText(text).width;
-                const bw = Math.max(34, tw + 18);
+                const bw = Math.max(34, tw + (narrow ? 10 : 18));
                 if (p.onPath && palette.isDark) {
                   ctx.shadowColor = colour;
                   ctx.shadowBlur = 12;
@@ -225,8 +229,9 @@ function TreeSection() {
               }
 
               const labels = ["root", "top level", "second level", "host"];
-              labels.forEach((l, i) => {
-                plot.text(8, levelY[i], l, palette.inkFaint, { size: 9, baseline: "middle" });
+              // The legend below names the levels when there is no room for them here.
+              if (!narrow) labels.forEach((l, i) => {
+                plot.text(8, levelY[i], l, palette.inkFaint, { size: 11, baseline: "middle" });
               });
             }}
           />
@@ -287,83 +292,13 @@ function TreeSection() {
  * ================================================================== */
 
 function ResolveSection() {
-  const [step, setStep] = useState(0);
-  const cur = DNS_RESOLUTION[step];
-
   return (
     <Section
       id="resolve"
       title="Going down the tree to find one address"
       lead="No single server knows every name, and that is the reason for the hierarchy. A resolver starts at the root and is passed down the tree. Each server does not say 'here is the answer', but 'ask this server instead', until the resolver reaches the server that is responsible (authoritative) for the domain."
     >
-      <Panel
-        title={`Step ${step + 1} of ${DNS_RESOLUTION.length}: ${cur.to}`}
-        subtitle={cur.detail}
-        actions={
-          <div className="flex gap-1.5">
-            <Button size="sm" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
-              Back
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => setStep((s) => (s + 1) % DNS_RESOLUTION.length)}
-            >
-              {step === DNS_RESOLUTION.length - 1 ? "Start again" : "Next"}
-            </Button>
-          </div>
-        }
-      >
-        <ol className="grid gap-2">
-          {DNS_RESOLUTION.map((r, i) => {
-            const active = i === step;
-            const done = i < step;
-            return (
-              <li key={r.to}>
-                <button
-                  type="button"
-                  onClick={() => setStep(i)}
-                  className={clsx(
-                    "flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-all duration-150 ease-[var(--ease-out-quart)]",
-                    active
-                      ? "border-brand-edge bg-brand-wash"
-                      : "border-line bg-surface hover:bg-surface-2",
-                    done && !active && "opacity-65",
-                  )}
-                >
-                  <span
-                    className={clsx(
-                      "tnum mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md font-mono text-2xs font-semibold",
-                      active ? "bg-brand text-brand-ink" : done ? "bg-ok-wash text-ok" : "bg-surface-2 text-ink-3",
-                    )}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-ink">{r.to}</span>
-                    {r.ask !== "—" && (
-                      <span className="tnum mt-0.5 block font-mono text-2xs text-ink-3">→ {r.ask}</span>
-                    )}
-                    <span
-                      className="tnum mt-0.5 block font-mono text-2xs"
-                      style={{ color: i === DNS_RESOLUTION.length - 2 ? "var(--s3-ink)" : "var(--s2-ink)" }}
-                    >
-                      ← {r.answer}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 border-t border-line pt-4 sm:grid-cols-3">
-          <Readout label="Servers consulted" value={step + 1} sub="for one uncached name" />
-          <Readout label="Cached afterwards" value="Yes" tone="ok" sub="the next lookup skips all of this" />
-          <Readout label="Transport used" value="UDP port 53" sub="one small query, one small answer" />
-        </div>
-      </Panel>
-
+      <Walkthrough id="dns" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         <Callout kind="exam" title="Why the system is described as distributed">
           No server holds the whole database and no organisation runs the whole thing. Root servers know only
@@ -643,6 +578,7 @@ function JourneySection() {
       title="Every level of this competency, in one page load"
       lead="Loading a single web page uses everything in Competency 6. Reading it from the top down is a good way to check that you understand how all the parts fit together."
     >
+      <Walkthrough id="web-page" />
       <Panel title="From a name to a signal">
         <ol className="grid gap-2">
           {JOURNEY.map((j, i) => (
@@ -668,108 +604,6 @@ function JourneySection() {
             </li>
           ))}
         </ol>
-      </Panel>
-
-      <Panel title="And the whole thing, animated">
-        <Scope height={190}>
-          <ScopeCanvas
-            label="A request travelling from a browser through DNS, a router and the Internet to a web server, and the page coming back"
-            animate
-            bounds={{ x0: 0, x1: 1, y0: 0, y1: 1 }}
-            insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
-            draw={({ plot, ctx, palette, time, w, h }) => {
-              const y = h * 0.46;
-              const stops = [
-                { x: 0.09, label: "Browser", sub: "client" },
-                { x: 0.31, label: "DNS", sub: "port 53" },
-                { x: 0.55, label: "Router", sub: "gateway" },
-                { x: 0.85, label: "Server", sub: "port 80" },
-              ].map((s) => ({ ...s, px: 40 + s.x * (w - 80) }));
-
-              ctx.save();
-              ctx.strokeStyle = palette.gridMajor;
-              ctx.lineWidth = 2.4;
-              ctx.beginPath();
-              ctx.moveTo(stops[0].px, y);
-              ctx.lineTo(stops[3].px, y);
-              ctx.stroke();
-              ctx.restore();
-
-              // Phase 1: name lookup. Phase 2: the request out. Phase 3: the page back.
-              const cycle = (time * 0.22) % 3;
-              let px = stops[0].px;
-              let label = "";
-              let colour = palette.series[0];
-
-              if (cycle < 1) {
-                const u = cycle < 0.5 ? cycle / 0.5 : 1 - (cycle - 0.5) / 0.5;
-                px = stops[0].px + (stops[1].px - stops[0].px) * u;
-                label = cycle < 0.5 ? "name?" : "93.184…";
-                colour = palette.series[3];
-              } else if (cycle < 2) {
-                const u = cycle - 1;
-                px = stops[0].px + (stops[3].px - stops[0].px) * u;
-                label = "GET /";
-                colour = palette.series[1];
-              } else {
-                const u = cycle - 2;
-                px = stops[3].px - (stops[3].px - stops[0].px) * u;
-                label = "200 OK";
-                colour = palette.series[2];
-              }
-
-              ctx.save();
-              ctx.fillStyle = colour;
-              if (palette.isDark) {
-                ctx.shadowColor = colour;
-                ctx.shadowBlur = 14;
-              }
-              ctx.beginPath();
-              ctx.roundRect(px - 28, y - 10, 56, 20, 5);
-              ctx.fill();
-              ctx.shadowBlur = 0;
-              ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
-              ctx.fillStyle = palette.bg;
-              ctx.textAlign = "center";
-              ctx.textBaseline = "middle";
-              ctx.fillText(label, px, y + 0.5);
-              ctx.restore();
-
-              stops.forEach((s, i) => {
-                const c = [palette.series[0], palette.series[3], palette.series[1], palette.series[2]][i];
-                ctx.save();
-                ctx.fillStyle = palette.bg;
-                ctx.strokeStyle = c;
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.roundRect(s.px - 38, y - 22, 76, 44, 7);
-                ctx.fill();
-                ctx.stroke();
-                ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
-                ctx.fillStyle = c;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(s.label, s.px, y - 5);
-                ctx.font = '500 9px "JetBrains Mono Variable", ui-monospace, monospace';
-                ctx.fillStyle = palette.ink;
-                ctx.fillText(s.sub, s.px, y + 9);
-                ctx.restore();
-              });
-
-              const phase = cycle < 1 ? "1 · look the name up" : cycle < 2 ? "2 · send the request" : "3 · the page comes back";
-              plot.text(w / 2, h - 16, phase, palette.inkFaint, { size: 10, align: "center" });
-
-              // A small progress arc, so the loop is legible when paused mid-cycle.
-              ctx.save();
-              ctx.strokeStyle = palette.axis;
-              ctx.lineWidth = 2;
-              ctx.beginPath();
-              ctx.arc(w - 22, 22, 8, -Math.PI / 2, -Math.PI / 2 + (cycle / 3) * TAU);
-              ctx.stroke();
-              ctx.restore();
-            }}
-          />
-        </Scope>
       </Panel>
     </Section>
   );

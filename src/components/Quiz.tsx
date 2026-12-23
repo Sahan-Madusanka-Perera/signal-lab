@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { useProgress } from "../lib/progress";
+import { CrossIcon, TickIcon } from "./icons";
 import { Badge, Button } from "./ui";
 
 export type Question = {
@@ -12,9 +13,9 @@ export type Question = {
 };
 
 /**
- * A checkpoint, not a test. Wrong answers keep the question open and say why
- * the choice fails; the explanation appears either way so the student always
- * leaves with the reasoning rather than just the letter.
+ * A checkpoint, not a test. A wrong pick is crossed out and the question stays
+ * open, so the student can think again. The answer appears only when they find
+ * it or ask for it, and the reasoning always comes with it.
  */
 export function Quiz({
   lessonId,
@@ -26,7 +27,8 @@ export function Quiz({
   title?: string;
 }) {
   const { markQuiz, registerQuestionCount, progress } = useProgress();
-  const [picked, setPicked] = useState<Record<string, number | null>>({});
+  const [tried, setTried] = useState<Record<string, number[]>>({});
+  const [shown, setShown] = useState<Record<string, true>>({});
 
   useEffect(() => {
     registerQuestionCount(lessonId, questions.length);
@@ -35,71 +37,62 @@ export function Quiz({
   const solved = useMemo(() => new Set(progress.quizzes[lessonId] ?? []), [progress, lessonId]);
 
   return (
-    <div className="rounded-xl border border-line bg-surface">
-      <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3">
-        <h3 className="text-sm font-semibold text-ink">{title}</h3>
-        <Badge tone={solved.size === questions.length ? "ok" : "neutral"}>
-          {solved.size} / {questions.length} correct
+    <div className="rounded-2xl bg-surface">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-1 sm:px-6">
+        <h3 className="sr-only">{title}</h3>
+        <p className="text-sm text-ink-2">A wrong guess costs nothing. Try again as often as you like.</p>
+        <Badge tone={solved.size >= questions.length ? "ok" : "neutral"}>
+          {solved.size} of {questions.length} correct
         </Badge>
       </header>
 
       <ol className="divide-y divide-[var(--line)]">
         {questions.map((q, qi) => {
-          const choice = picked[q.id] ?? null;
+          const wrong = tried[q.id] ?? [];
           const isSolved = solved.has(q.id);
-          const answered = choice !== null || isSolved;
-          const correctIndex = q.options.findIndex((o) => o.correct);
+          const open = !isSolved && !shown[q.id];
 
           return (
-            <li key={q.id} className="px-4 py-4">
-              <div className="flex items-start gap-2.5">
+            <li key={q.id} className="px-4 py-6 sm:px-6">
+              <div className="flex items-start gap-3">
                 <span
                   className={clsx(
-                    "tnum mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md font-mono text-2xs font-semibold",
-                    isSolved ? "bg-ok-wash text-ok" : "bg-surface-2 text-ink-3",
+                    "tnum grid h-8 min-w-8 shrink-0 place-items-center rounded-lg border-2 font-extrabold",
+                    isSolved ? "border-ok bg-ok-wash text-ok" : "border-ink bg-surface text-ink",
                   )}
                 >
-                  {isSolved ? <Tick /> : qi + 1}
+                  {isSolved ? <TickIcon /> : qi + 1}
                 </span>
-                <p className="max-w-[68ch] text-sm text-ink">{q.prompt}</p>
+                <p className="max-w-[64ch] min-w-0 pt-0.5 font-bold break-words text-ink">{q.prompt}</p>
               </div>
 
-              <div className="mt-3 ml-7.5 grid gap-1.5">
+              <div className="mt-3.5 grid gap-2 sm:ml-11">
                 {q.options.map((o, oi) => {
-                  const chosen = choice === oi;
-                  const showAsCorrect = answered && oi === correctIndex;
-                  const showAsWrong = chosen && !o.correct;
-
+                  const right = !open && o.correct;
+                  const crossed = wrong.includes(oi);
                   return (
                     <button
                       key={oi}
                       type="button"
-                      disabled={isSolved}
-                      onClick={() => {
-                        setPicked((p) => ({ ...p, [q.id]: oi }));
-                        if (o.correct) markQuiz(lessonId, q.id);
-                      }}
+                      disabled={!open || crossed}
+                      onClick={() => (o.correct ? markQuiz(lessonId, q.id) : setTried((t) => ({ ...t, [q.id]: [...(t[q.id] ?? []), oi] })))}
                       className={clsx(
-                        "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-all duration-150 ease-[var(--ease-out-quart)]",
-                        showAsCorrect
-                          ? "border-ok bg-ok-wash text-ink"
-                          : showAsWrong
+                        "flex min-h-11 items-center gap-3 rounded-lg border-[1.5px] px-3.5 py-2 text-left text-sm transition-colors duration-150",
+                        right
+                          ? "border-ok bg-ok-wash font-bold text-ink"
+                          : crossed
                             ? "border-bad bg-bad-wash text-ink"
-                            : "border-line bg-surface hover:border-line-strong hover:bg-surface-2",
-                        isSolved && !showAsCorrect && "opacity-55",
+                            : "border-line-strong bg-surface text-ink enabled:hover:border-ink enabled:hover:bg-surface-2",
                       )}
                     >
                       <span
+                        aria-hidden
                         className={clsx(
-                          "grid h-4.5 w-4.5 shrink-0 place-items-center rounded-full border text-2xs font-semibold",
-                          showAsCorrect
-                            ? "border-ok bg-ok text-[var(--bg)]"
-                            : showAsWrong
-                              ? "border-bad bg-bad text-[var(--bg)]"
-                              : "border-line-strong text-ink-3",
+                          "grid h-6 w-6 shrink-0 place-items-center rounded-md text-xs font-bold",
+                          right ? "bg-ok text-surface" : crossed ? "bg-bad text-surface" : "bg-surface-3 text-ink",
                         )}
                       >
-                        {showAsCorrect ? <Tick /> : showAsWrong ? <Cross /> : String.fromCharCode(65 + oi)}
+                        {right ? <TickIcon /> : crossed ? <CrossIcon /> : String.fromCharCode(65 + oi)}
                       </span>
                       <span className="min-w-0">{o.label}</span>
                     </button>
@@ -107,49 +100,41 @@ export function Quiz({
                 })}
               </div>
 
-              {answered && (
-                <div
-                  className="mt-3 ml-7.5 rounded-lg border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-ink-2"
-                  style={{ animation: "rise var(--dur) var(--ease-out-quart)" }}
-                >
-                  <span
-                    className={clsx(
-                      "mr-1.5 text-2xs font-semibold",
-                      isSolved || q.options[choice ?? -1]?.correct ? "text-ok" : "text-bad",
+              <div className="sm:ml-11" aria-live="polite">
+                {open && wrong.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink">
+                    <p>
+                      <strong className="text-bad">Not that one.</strong> Have another go.
+                    </p>
+                    <Button size="sm" onClick={() => setShown((s) => ({ ...s, [q.id]: true }))}>
+                      Show me the answer
+                    </Button>
+                  </div>
+                )}
+                {!open && (
+                  <div className="mt-3 max-w-[72ch] text-sm text-ink-2">
+                    <strong className={isSolved ? "text-ok" : "text-ink"}>{isSolved ? "Correct. " : "The answer is marked above. "}</strong>
+                    {q.explain}
+                    {!isSolved && (
+                      <div className="mt-2">
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setShown(({ [q.id]: _gone, ...rest }) => rest);
+                            setTried((t) => ({ ...t, [q.id]: [] }));
+                          }}
+                        >
+                          Cover it and answer again
+                        </Button>
+                      </div>
                     )}
-                  >
-                    {isSolved || q.options[choice ?? -1]?.correct ? "Correct." : "Not quite."}
-                  </span>
-                  {q.explain}
-                  {!isSolved && !q.options[choice ?? -1]?.correct && (
-                    <div className="mt-2">
-                      <Button size="sm" onClick={() => setPicked((p) => ({ ...p, [q.id]: null }))}>
-                        Try again
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </li>
           );
         })}
       </ol>
     </div>
-  );
-}
-
-function Tick() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden>
-      <path d="M2 5.2L4 7.2L8 2.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Cross() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden>
-      <path d="M2.6 2.6l4.8 4.8M7.4 2.6L2.6 7.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
   );
 }

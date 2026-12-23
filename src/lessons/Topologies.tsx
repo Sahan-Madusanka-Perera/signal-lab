@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Button,
   Callout,
@@ -74,7 +75,7 @@ function drawNode(
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+  ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
   ctx.fillStyle = state === "idle" ? palette.ink : colour;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -101,7 +102,7 @@ function drawBox(
   ctx.roundRect(x - w / 2, y - h / 2, w, h, 6);
   ctx.fill();
   ctx.stroke();
-  ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+  ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
   ctx.fillStyle = colour;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -454,8 +455,8 @@ function drawTopology(
       ctx.stroke();
       ctx.restore();
     });
-    plot.text(x0, y + 16, "terminator", palette.inkFaint, { size: 9, align: "center" });
-    plot.text(x1, y + 16, "terminator", palette.inkFaint, { size: 9, align: "center" });
+    plot.text(x0, y + 16, "terminator", palette.inkFaint, { size: 11, align: "center" });
+    plot.text(x1, y + 16, "terminator", palette.inkFaint, { size: 11, align: "center" });
 
     const xs = Array.from({ length: n }, (_, i) => x0 + 34 + ((x1 - x0 - 68) * i) / (n - 1));
     const nodeY = h * 0.34;
@@ -484,7 +485,7 @@ function drawTopology(
       drawNode(plot, palette, x, nodeY, String(i + 1), state);
     });
     plot.text(w / 2, h - 16, "every device sees every frame, but only device 4 keeps it", palette.inkFaint, {
-      size: 10,
+      size: 11.5,
       align: "center",
     });
     return;
@@ -522,7 +523,7 @@ function drawTopology(
     pts.forEach((pt, i) => drawNode(plot, palette, pt.x, pt.y, String(i + 1), stateOf(i)));
     packet(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u);
     plot.text(w / 2, h - 12, "every frame goes via the central device", palette.inkFaint, {
-      size: 10,
+      size: 11.5,
       align: "center",
     });
     return;
@@ -559,7 +560,7 @@ function drawTopology(
     });
     packet(px, py);
     plot.text(w / 2, h - 12, `the frame passes through ${hops - 1} device${hops - 1 === 1 ? "" : "s"} on the way`, palette.inkFaint, {
-      size: 10,
+      size: 11.5,
       align: "center",
     });
     return;
@@ -618,7 +619,7 @@ function drawTopology(
         ctx.moveTo(swR.x, busY);
         ctx.lineTo(swR.x, swR.y);
       }, palette.gridMajor, 1.8);
-      plot.text(w / 2, busY - 16, "bus backbone", palette.inkFaint, { size: 9, align: "center" });
+      plot.text(w / 2, busY - 16, "bus backbone", palette.inkFaint, { size: 11, align: "center" });
     }
 
     [...lefts.map((p2) => [p2, swL] as const), ...rights.map((p2) => [p2, swR] as const)].forEach(([host, sw]) =>
@@ -669,7 +670,7 @@ function drawTopology(
       h - 12,
       tree ? "branch to branch goes up through the root" : "the backbone joins the two stars",
       palette.inkFaint,
-      { size: 10, align: "center" },
+      { size: 11.5, align: "center" },
     );
     return;
   }
@@ -702,7 +703,7 @@ function drawTopology(
   pts.forEach((pt, i) => drawNode(plot, palette, pt.x, pt.y, String(i + 1), stateOf(i)));
   packet(pts[src].x + (pts[dst].x - pts[src].x) * p, pts[src].y + (pts[dst].y - pts[src].y) * p);
   plot.text(w / 2, h - 12, "a direct link to every other device", palette.inkFaint, {
-    size: 10,
+    size: 11.5,
     align: "center",
   });
 }
@@ -859,7 +860,7 @@ function CollisionSection() {
                   ctx.fillRect(lo, y - 16, hi - lo, 32);
                   ctx.restore();
                   plot.text((lo + hi) / 2, y - 30, "COLLISION", palette.series[4], {
-                    size: 11,
+                    size: 12,
                     weight: 700,
                     align: "center",
                   });
@@ -941,6 +942,7 @@ function HubVsSwitch() {
       title="Hub or switch: the same wiring, very different behaviour"
       lead="Both sit at the centre of a star and both make the cabling simpler. The difference is what happens to a frame once it arrives. Send a frame below and watch where it goes."
     >
+      <Walkthrough id="switch" />
       <Panel
         title={device === "hub" ? "Hub: copies to every port" : "Switch: forwards to one port"}
         subtitle={
@@ -1058,7 +1060,7 @@ function HubVsSwitch() {
                     ? "all four other devices receive it; three throw it away"
                     : "only the addressed device receives it",
                   palette.inkFaint,
-                  { size: 10, align: "center" },
+                  { size: 11.5, align: "center" },
                 );
               }}
             />

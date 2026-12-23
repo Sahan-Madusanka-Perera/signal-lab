@@ -3,11 +3,11 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
   Callout,
-  Extra,
   Legend,
   Panel,
   Readout,
@@ -114,8 +114,8 @@ function PortSection() {
               bounds={{ x0: 0, x1: 1, y0: 0, y1: 1 }}
               insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
               draw={({ plot, ctx, palette, time, w, h }) => {
-                const inX = 40;
-                const stackX = w * 0.42;
+                const inX = w < 480 ? 12 : 40;
+                const stackX = w * (w < 480 ? 0.46 : 0.42);
                 const appX = w - 92;
                 const rowY = (i: number) => 40 + ((h - 80) * (i + 0.5)) / APPS.length;
                 const midY = h / 2;
@@ -169,7 +169,7 @@ function PortSection() {
                 ctx.roundRect(px - 26, py - 9, 52, 18, 4);
                 ctx.fill();
                 ctx.shadowBlur = 0;
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.bg;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -187,13 +187,13 @@ function PortSection() {
                 ctx.stroke();
                 ctx.restore();
                 plot.text(stackX, midY - 4, "sort", palette.series[1], {
-                  size: 9,
+                  size: 11,
                   weight: 700,
                   align: "center",
                   baseline: "middle",
                 });
                 plot.text(stackX, midY + 9, "by port", palette.series[1], {
-                  size: 9,
+                  size: 11,
                   weight: 700,
                   align: "center",
                   baseline: "middle",
@@ -217,19 +217,19 @@ function PortSection() {
                   ctx.fill();
                   ctx.stroke();
                   ctx.shadowBlur = 0;
-                  ctx.font = '600 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '600 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = active ? c : palette.ink;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
                   ctx.fillText(app.name, appX + 8, y - 5);
-                  ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillText(`:${app.port}`, appX + 8, y + 8);
                   ctx.restore();
                 });
 
-                plot.text(inX - 8, midY - 22, "192.168.1.42", palette.inkFaint, { size: 9 });
+                plot.text(inX - 8, midY - 22, "192.168.1.42", palette.inkFaint, { size: 11 });
                 plot.text(w / 2, h - 14, "same IP address, four different endpoints", palette.inkFaint, {
-                  size: 10,
+                  size: 11.5,
                   align: "center",
                 });
               }}
@@ -303,7 +303,7 @@ function PortSection() {
       <Panel
         title="Ports worth knowing"
         bodyClassName="p-0"
-        actions={<Extra>HTTPS, SMTP and POP3</Extra>}
+        extra="HTTPS, SMTP and POP3"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[440px] border-collapse text-left text-sm">
@@ -343,6 +343,8 @@ function CompareSection() {
       title="Two transport protocols, opposite priorities"
       lead="Both TCP and UDP sit directly on top of IP and both use port numbers. Everything else about them differs, because they answer different questions: TCP tries to make an unreliable network behave reliably. UDP tries to do as little extra work as possible."
     >
+      <Walkthrough id="tcp" />
+      <Walkthrough id="udp" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         {(["tcp", "udp"] as Transport[]).map((k) => {
           const t = TRANSPORTS[k];
@@ -565,7 +567,7 @@ function RaceSection() {
                         ctx.roundRect(px - 11, y - 8, 22, 16, 4);
                         ctx.fill();
                         ctx.shadowBlur = 0;
-                        ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                        ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                         ctx.fillStyle = palette.bg;
                         ctx.textAlign = "center";
                         ctx.textBaseline = "middle";
@@ -582,7 +584,7 @@ function RaceSection() {
                         ctx.roundRect(x - 24, y - 18, 48, 36, 6);
                         ctx.fill();
                         ctx.stroke();
-                        ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                        ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                         ctx.fillStyle = palette.ink;
                         ctx.textAlign = "center";
                         ctx.textBaseline = "middle";

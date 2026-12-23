@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   BitTrain,
   Button,
@@ -88,8 +89,8 @@ function drawLanes(
   // Bit digits along the top.
   if (bits) {
     for (let i = 0; i < nBits; i++) {
-      plot.text(plot.sx(i + 0.5), plot.top + 3, String(bits[i]), palette.inkStrong, {
-        size: 11,
+      plot.text(plot.sx(i + 0.5), plot.top - 16, String(bits[i]), palette.inkStrong, {
+        size: 12,
         weight: 700,
         align: "center",
       });
@@ -333,7 +334,7 @@ function EncodingLab() {
       <Panel
         title="Return to Zero: the third level"
         subtitle="RZ is not in the syllabus. It is shown here because it solves the flat-line problem in a different way from Manchester, and comparing the two helps explain why a flat line is a problem."
-        actions={<Extra />}
+        extra
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.1fr_1fr] lg:items-start">
           <Scope height={150}>
@@ -527,13 +528,13 @@ function RateSection() {
                 );
 
                 // Count the signal elements in each lane.
-                plot.text(plot.right - 4, plot.sy(3.55), "4 elements", palette.series[0], {
-                  size: 9,
+                plot.text(plot.left - 8, plot.sy(3) + 9, "4 elements", palette.series[0], {
+                  size: 11,
                   weight: 700,
                   align: "right",
                 });
-                plot.text(plot.right - 4, plot.sy(1.55), "8 elements", palette.series[3], {
-                  size: 9,
+                plot.text(plot.left - 8, plot.sy(1) + 9, "8 elements", palette.series[3], {
+                  size: 11,
                   weight: 700,
                   align: "right",
                 });
@@ -617,14 +618,14 @@ function SyncSection() {
                 plot.vLine(s.t, color, { dash: wrong ? undefined : [2, 3], alpha: wrong ? 0.9 : 0.6 });
                 plot.dot(s.t, s.level > 0 ? 1.62 : s.level < 0 ? 0.38 : 1, color, 4);
                 plot.text(plot.sx(s.t), plot.bottom + 6, s.bit === null ? "?" : String(s.bit), color, {
-                  size: 10,
+                  size: 11.5,
                   weight: 700,
                   align: "center",
                 });
               });
 
               if (plot.left > 60) {
-                plot.text(plot.left - 8, plot.bottom + 6, "decoded", palette.ink, { size: 9, align: "right" });
+                plot.text(plot.left - 8, plot.bottom + 6, "decoded", palette.ink, { size: 11, align: "right" });
               }
             }}
           />
@@ -762,8 +763,8 @@ function KeyingSection() {
               for (let i = 0; i < bits.length; i++) {
                 if (i % 2 === 1) plot.band(i, i + 1, palette.gridMajor, 0.5);
                 plot.vLine(i, palette.gridMajor);
-                plot.text(plot.sx(i + 0.5), plot.top + 3, String(bits[i]), palette.inkStrong, {
-                  size: 11,
+                plot.text(plot.sx(i + 0.5), plot.top - 16, String(bits[i]), palette.inkStrong, {
+                  size: 12,
                   weight: 700,
                   align: "center",
                 });
@@ -861,6 +862,7 @@ function ParitySection() {
       title="Catching a flipped bit with one extra bit"
       lead="Noise and drift both produce the same symptom: a bit arrives as the opposite of what was sent. Parity is the simplest possible check. Add one extra bit so that the number of 1s always comes out even (or always odd). If the count is wrong at the receiver, something was damaged on the way."
     >
+      <Walkthrough id="parity" />
       <Panel
         title="Parity workbench"
         actions={

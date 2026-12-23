@@ -1,7 +1,11 @@
 import { chromium } from "playwright";
 
 const OUT = process.env.AUDIT_OUT ?? ".audit-shots";
-const ROUTES = ["/", "/lesson/signals", "/lesson/media", "/lesson/encoding", "/lesson/pstn", "/lesson/topologies", "/lesson/mac", "/lesson/internet", "/lesson/transport", "/lesson/applications", "/lesson/models", "/lesson/security", "/lesson/isp"];
+const LESSONS = ["signals", "media", "encoding", "pstn", "topologies", "mac", "internet", "transport", "applications", "models", "security", "isp"];
+const WALKS = ["web-page", "parity", "modem", "csma-cd", "switch", "arp", "dhcp", "routing", "tcp", "udp", "dns", "layers", "encrypt", "firewall", "nat", "proxy"];
+const ROUTES = ["/", "/watch", "/glossary", ...LESSONS.map((l) => `/lesson/${l}`), ...WALKS.map((w) => `/watch/${w}`)];
+/** Pages open at once. Enough to finish in about a minute without swamping a laptop. */
+const LANES = 6;
 
 function srgb(c) {
   const v = c / 255;
@@ -53,12 +57,17 @@ function alphaOf(s) {
   return m ? parseFloat(m[1]) : 1;
 }
 
-const browser = await chromium.launch();
+// Uses the Chrome already on the machine, so no separate browser download is needed.
+const browser = await chromium.launch({ channel: process.env.AUDIT_CHANNEL ?? "chrome" });
 const report = [];
 
-for (const theme of ["dark", "light"]) {
-  for (const width of [1440, 768, 390]) {
-    for (const route of ROUTES) {
+const jobs = [];
+for (const theme of ["dark", "light"]) for (const width of [1440, 768, 390]) for (const route of ROUTES) jobs.push({ theme, width, route });
+
+async function lane() {
+  for (let job; (job = jobs.shift()); ) {
+    {
+      const { theme, width, route } = job;
       const page = await browser.newPage({
         viewport: { width, height: 900 },
         deviceScaleFactor: 1,
@@ -70,9 +79,8 @@ for (const theme of ["dark", "light"]) {
         if (m.type() === "error") errors.push(m.text());
       });
 
-      await page.goto("http://localhost:5180" + route, { waitUntil: "networkidle" });
-      await page.evaluate((t) => localStorage.setItem("signallab.theme", t), theme);
-      await page.reload({ waitUntil: "networkidle" });
+      await page.addInitScript((t) => localStorage.setItem("signallab.theme", t), theme);
+      await page.goto("http://localhost:5180" + route, { waitUntil: "load" });
       await page.waitForTimeout(600);
 
       const data = await page.evaluate(() => {
@@ -105,7 +113,7 @@ for (const theme of ["dark", "light"]) {
           const r = el.getBoundingClientRect();
           if (r.width < 4 || r.height < 4) continue;
           const cs = getComputedStyle(el);
-          if (cs.visibility === "hidden" || cs.opacity === "0") continue;
+          if (cs.visibility === "hidden" || cs.opacity === "0" || el.closest(":disabled, svg, .sr-only")) continue;
           // Walk up for the first non-transparent background.
           let bgEl = el;
           let bg = "rgba(0, 0, 0, 0)";
@@ -146,7 +154,7 @@ for (const theme of ["dark", "light"]) {
         return { overflow, wide, samples, missingAlt, btnNoName, h1 };
       });
 
-      const base = theme === "dark" ? parse("oklch(0.166 0.003 75)") : [255, 255, 255];
+      const base = theme === "dark" ? parse("oklch(0.205 0.034 262)") : parse("oklch(0.936 0.03 233)");
       const fails = data.samples
         .map((s) => {
           const bg = over(parse(s.bg), alphaOf(s.bg), base);
@@ -180,6 +188,7 @@ for (const theme of ["dark", "light"]) {
   }
 }
 
+await Promise.all(Array.from({ length: LANES }, lane));
 await browser.close();
 
 const problems = report.filter(

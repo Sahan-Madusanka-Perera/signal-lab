@@ -374,3 +374,11 @@ export const LESSONS: LessonMeta[] = [
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const lessonIndex = (id: string) => LESSONS.findIndex((l) => l.id === id);
+
+/** The same twelve levels, gathered into the four ideas they build up to. */
+export const UNITS: { title: string; lead: string; ids: string[] }[] = [
+  { title: "Sending a signal", lead: "How a 1 or a 0 gets from one end of a cable to the other.", ids: ["signals", "media", "encoding", "pstn"] },
+  { title: "Building one network", lead: "How many devices share a cable without shouting over each other.", ids: ["topologies", "mac"] },
+  { title: "Joining the world", lead: "How networks become the Internet, and how data finds its way.", ids: ["internet", "transport", "applications"] },
+  { title: "Seeing the whole picture", lead: "Every layer together, kept safe, and brought into your home.", ids: ["models", "security", "isp"] },
+];

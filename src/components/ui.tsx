@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import clsx from "clsx";
+import { DEPTHS, useDepth } from "../lib/depth";
 
 /* ------------------------------------------------------------------ *
  * Button: one shape, one vocabulary, every state defined.
@@ -29,14 +30,14 @@ export function Button({
     <button
       type="button"
       className={clsx(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium whitespace-nowrap",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-bold whitespace-nowrap",
         "transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-[var(--ease-out-quart)]",
         "active:scale-[0.985] disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" ? "h-7 px-2.5 text-xs" : "h-9 px-3.5 text-sm",
+        size === "sm" ? "h-9 px-3 text-xs" : "h-11 px-4 text-sm",
         variant === "primary" &&
-          "bg-brand text-brand-ink shadow-sm hover:bg-brand-strong",
+          "border-2 border-ink bg-sun text-on-sun hover:bg-sun-strong",
         variant === "secondary" &&
-          "border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2",
+          "border-[1.5px] border-line-strong bg-surface text-ink hover:border-ink hover:bg-surface-2",
         variant === "ghost" && "text-ink-2 hover:bg-surface-2 hover:text-ink",
         variant === "danger" && "border border-transparent bg-bad-wash text-bad hover:brightness-[1.06]",
         className,
@@ -56,7 +57,7 @@ export function Button({
  */
 export function textInk(color?: string): string | undefined {
   if (!color) return undefined;
-  const m = color.match(/^var\(--(s[1-5])\)$/);
+  const m = color.match(/^var\(--(s[1-5]|l-(?:app|transport|network|link))\)$/);
   return m ? `var(--${m[1]}-ink)` : color;
 }
 
@@ -99,11 +100,11 @@ export function Slider({
   return (
     <div className={clsx("select-none", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-xs font-medium text-ink-2">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}
         </label>
         {readout != null && (
-          <span className="tnum font-mono text-xs font-medium text-ink" style={{ color: textInk(accent) }}>
+          <span className="tnum font-mono text-sm font-bold text-ink" style={{ color: textInk(accent) }}>
             {readout}
           </span>
         )}
@@ -156,7 +157,7 @@ export function Segmented<T extends string>({
       aria-label={label}
       className={clsx(
         // Wraps rather than overflowing when a control has many or long options.
-        "inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-lg border border-line bg-surface-2 p-0.5",
+        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-[11px] bg-surface-3 p-1",
         className,
       )}
     >
@@ -171,11 +172,11 @@ export function Segmented<T extends string>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={clsx(
-              "rounded-[6px] font-medium transition-colors duration-150",
-              size === "sm" ? "h-6 px-2 text-2xs" : "h-7 px-2.5 text-xs",
+              "rounded-[7px] border-[1.5px] font-bold transition-colors duration-150",
+              size === "sm" ? "min-h-8 px-2.5 text-xs" : "min-h-9 px-3 text-sm",
               active
-                ? "bg-bg text-ink shadow-sm"
-                : "text-ink-3 hover:text-ink",
+                ? "border-ink bg-surface text-ink"
+                : "border-transparent text-ink-2 hover:text-ink",
             )}
           >
             {o.label}
@@ -214,14 +215,14 @@ export function Toggle({
         aria-labelledby={labelId}
         onClick={() => onChange(!checked)}
         className={clsx(
-          "relative mt-0.5 h-[18px] w-8 shrink-0 cursor-pointer rounded-full border transition-colors duration-150",
-          checked ? "border-transparent" : "border-line bg-surface-3",
+          "relative mt-px h-[24px] w-[42px] shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-150",
+          checked ? "border-ink" : "border-line-strong bg-surface-3",
         )}
         style={checked ? { background: accent ?? "var(--brand)" } : undefined}
       >
         <span
-          className="absolute top-[2px] h-[12px] w-[12px] rounded-full bg-bg shadow-sm transition-[left] duration-150 ease-[var(--ease-out-quart)]"
-          style={{ left: checked ? 16 : 2 }}
+          className="absolute top-[2px] h-[16px] w-[16px] rounded-full border-[1.5px] border-ink bg-surface transition-[left] duration-150 ease-[var(--ease-out-quart)]"
+          style={{ left: checked ? 20 : 2 }}
         />
       </button>
       <span className="min-w-0">
@@ -229,7 +230,7 @@ export function Toggle({
           type="button"
           id={labelId}
           onClick={() => onChange(!checked)}
-          className="block cursor-pointer text-left text-xs font-medium text-ink-2 hover:text-ink"
+          className="block cursor-pointer text-left text-sm font-medium text-ink"
         >
           {label}
         </button>
@@ -247,6 +248,7 @@ export function Panel({
   title,
   subtitle,
   actions,
+  extra,
   children,
   className,
   bodyClassName,
@@ -254,17 +256,33 @@ export function Panel({
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
+  /** Goes past the syllabus. Folded away unless the reader has asked for everything. */
+  extra?: true | string;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
 }) {
+  const { depth } = useDepth();
+  if (extra) {
+    return (
+      <details key={depth} open={depth === "deep"} className={clsx("group min-w-0 rounded-2xl bg-surface", className)}>
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-4 text-ink sm:px-5 [&::-webkit-details-marker]:hidden">
+          <Chevron />
+          <h3 className="text-lg font-bold">{title}</h3>
+          <Extra>{extra === true ? undefined : extra}</Extra>
+        </summary>
+        {subtitle && <p className="max-w-[66ch] px-4 text-sm text-ink-2 sm:px-5">{subtitle}</p>}
+        <div className={clsx("p-4 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
+      </details>
+    );
+  }
   return (
-    <section className={clsx("rounded-xl border border-line bg-surface", className)}>
+    <section className={clsx("min-w-0 rounded-2xl bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-1 sm:px-5">
           <div className="min-w-0">
-            {title && <h3 className="text-sm font-semibold text-ink">{title}</h3>}
-            {subtitle && <p className="mt-0.5 max-w-[62ch] text-xs text-ink-2">{subtitle}</p>}
+            {title && <h3 className="text-lg font-bold text-ink">{title}</h3>}
+            {subtitle && <p className="mt-0.5 max-w-[66ch] text-sm text-ink-2">{subtitle}</p>}
           </div>
           {/* min-w-0 rather than shrink-0: a wide control (a Segmented with six
               options) has to be allowed to shrink before its own flex-wrap can
@@ -272,7 +290,7 @@ export function Panel({
           {actions && <div className="flex min-w-0 flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={clsx("p-4", bodyClassName)}>{children}</div>
+      <div className={clsx("p-4 sm:px-5 sm:pb-5", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -294,14 +312,14 @@ export function Legend({
         <li key={it.label} className={clsx("flex items-center gap-1.5", it.muted && "opacity-60")}>
           <span
             aria-hidden
-            className="h-[3px] w-4 shrink-0 rounded-full"
+            className="h-1 w-5 shrink-0 rounded-full"
             style={
               it.dash
                 ? { backgroundImage: `repeating-linear-gradient(90deg, ${it.color} 0 4px, transparent 4px 7px)` }
                 : { background: it.color }
             }
           />
-          <span className="text-2xs font-medium text-ink-2">{it.label}</span>
+          <span className="text-xs font-medium text-ink-2">{it.label}</span>
         </li>
       ))}
     </ul>
@@ -335,9 +353,9 @@ export function Readout({
 
   return (
     <div className={clsx("min-w-0", className)}>
-      <div className="text-2xs font-medium tracking-wide text-ink-3">{label}</div>
-      <div className={clsx("tnum mt-0.5 font-mono text-lg leading-tight font-semibold", toneColor)}>{value}</div>
-      {sub && <div className="mt-0.5 text-2xs text-ink-3">{sub}</div>}
+      <div className="text-xs font-medium text-ink-2">{label}</div>
+      <div className={clsx("tnum mt-0.5 font-mono text-xl leading-tight font-bold", toneColor)}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-ink-2">{sub}</div>}
     </div>
   );
 }
@@ -386,7 +404,7 @@ export function Extra({ children, className }: { children?: ReactNode; className
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-2xs font-medium text-ink-3",
+        "inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-1.5 py-0.5 text-xs font-medium text-ink-2",
         className,
       )}
     >
@@ -394,7 +412,7 @@ export function Extra({ children, className }: { children?: ReactNode; className
         <path d="M5 1.4v7.2M1.4 5h7.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       <span className="whitespace-nowrap">Beyond the syllabus</span>
-      {children && <span className="font-normal">· {children}</span>}
+      {children && <span className="font-normal">({children})</span>}
     </span>
   );
 }
@@ -416,21 +434,19 @@ export function Callout({
   return (
     <aside
       className={clsx(
-        "rounded-lg border px-3.5 py-3 text-sm",
-        kind === "exam" && "border-brand-edge bg-brand-wash",
-        kind === "warn" && "border-transparent bg-warn-wash",
-        kind === "note" && "border-line bg-surface-2",
+        "rounded-2xl px-4 py-3.5 text-sm sm:px-5",
+        kind === "exam" && "bg-sun-wash",
+        kind === "warn" && "bg-bad-wash",
+        kind === "note" && "bg-brand-wash",
       )}
     >
-      <p
-        className={clsx(
-          "text-2xs font-semibold tracking-wide",
-          kind === "exam" ? "text-brand" : kind === "warn" ? "text-warn" : "text-ink-3",
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-ink">
+        {kind === "exam" && (
+          <span className="rounded-md border-[1.5px] border-ink bg-sun px-1.5 text-xs leading-5 font-bold text-on-sun">Exam</span>
         )}
-      >
         {title ?? mark}
       </p>
-      <div className="mt-1 max-w-[68ch] text-ink-2 [&_strong]:font-semibold [&_strong]:text-ink">{children}</div>
+      <div className="mt-1.5 max-w-[72ch] text-ink-2 [&_strong]:font-semibold [&_strong]:text-ink">{children}</div>
     </aside>
   );
 }
@@ -441,9 +457,9 @@ export function Callout({
 
 export function Formula({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-line bg-surface-2 px-3.5 py-2.5">
-      <p className="tnum font-mono text-sm font-medium text-ink">{children}</p>
-      {note && <p className="mt-1 text-2xs text-ink-3">{note}</p>}
+    <div className="rounded-xl bg-surface-2 px-4 py-3">
+      <p className="tnum font-mono text-base font-bold text-ink">{children}</p>
+      {note && <p className="mt-1 text-xs text-ink-2">{note}</p>}
     </div>
   );
 }
@@ -487,8 +503,8 @@ export function BitTrain({
             onClick={() => onToggle?.(i)}
             aria-label={`Bit ${i + 1}, currently ${b}${interactive ? ". Activate to flip." : ""}`}
             className={clsx(
-              "tnum grid place-items-center rounded-md border font-mono font-semibold transition-all duration-150 ease-[var(--ease-out-quart)]",
-              size === "sm" ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm",
+              "tnum grid place-items-center rounded-lg border-[1.5px] font-mono font-bold transition-all duration-150 ease-[var(--ease-out-quart)]",
+              size === "sm" ? "h-8 w-8 text-sm" : "h-11 w-11 text-base",
               interactive && "cursor-pointer hover:-translate-y-px hover:shadow-sm active:translate-y-0",
               !interactive && "cursor-default",
               isFlagged
@@ -496,8 +512,8 @@ export function BitTrain({
                 : highlight === i
                   ? "border-brand bg-brand-wash text-brand"
                   : b
-                    ? "border-line-strong bg-surface-3 text-ink"
-                    : "border-line bg-surface text-ink-3",
+                    ? "border-ink bg-ink text-surface"
+                    : "border-line-strong bg-surface text-ink",
             )}
             style={custom ? { borderColor: custom, color: textInk(custom) } : undefined}
           >
@@ -533,7 +549,8 @@ export function Reveal({ label = "Show working", children }: { label?: string; c
   );
 }
 
-export function Chevron({ open }: { open: boolean }) {
+/** With no `open`, it follows the <details className="group"> it sits in. */
+export function Chevron({ open }: { open?: boolean }) {
   return (
     <svg
       width="12"
@@ -541,8 +558,8 @@ export function Chevron({ open }: { open: boolean }) {
       viewBox="0 0 12 12"
       fill="none"
       aria-hidden
-      className="transition-transform duration-150 ease-[var(--ease-out-quart)]"
-      style={{ transform: open ? "rotate(90deg)" : "none" }}
+      className={clsx("shrink-0 transition-transform duration-150 ease-[var(--ease-out-quart)]", open === undefined && "group-open:rotate-90")}
+      style={open === undefined ? undefined : { transform: open ? "rotate(90deg)" : "none" }}
     >
       <path d="M4.5 2.5L8 6l-3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -567,12 +584,32 @@ export function Scope({
   return (
     <figure className={clsx("min-w-0", className)}>
       <div
-        className="relative overflow-hidden rounded-lg border border-line"
+        className="relative overflow-hidden rounded-xl border border-line"
         style={{ background: "var(--scope-bg)", height }}
       >
         {children}
       </div>
       {caption && <figcaption className="mt-1.5 text-2xs text-ink-3">{caption}</figcaption>}
     </figure>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * Explanation level: one choice for the whole site.
+ * ------------------------------------------------------------------ */
+
+export function DepthSwitch({ className }: { className?: string }) {
+  const { depth, setDepth } = useDepth();
+  return (
+    <div className={clsx("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
+      <span className="text-xs text-ink-2">Explain it</span>
+      <Segmented
+        label="Explanation level"
+        size="sm"
+        value={depth}
+        onChange={setDepth}
+        options={DEPTHS.map((d) => ({ value: d.value, label: d.label, title: d.what }))}
+      />
+    </div>
   );
 }

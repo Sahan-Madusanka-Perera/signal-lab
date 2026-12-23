@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { Badge, Button, Callout, Extra, Panel } from "../components/ui";
+import { layerColour, layerInk, type LayerKey } from "../lib/layers";
 import {
   EXAMPLE_HOPS,
   EXAMPLE_HOSTS,
@@ -20,8 +21,8 @@ import {
 /* ================================================================== *
  * A worked example: one click, followed through every layer
  *
- * The abstract flow diagram further down shows the shape of the journey.
- * This one shows the contents: the real fields each layer writes, as nested
+ * The brick walkthrough in the data units section shows the shape of the
+ * journey. This one shows the contents: the real fields each layer writes, as nested
  * envelopes, and what happens to them at a router as well as at the far end.
  * ================================================================== */
 
@@ -42,18 +43,18 @@ const FORMULA: Record<ExampleStep["unit"], string> = {
   Bits: "the whole frame, as 0s and 1s",
 };
 
-const UNIT_SERIES: Record<ExampleStep["unit"], number | null> = {
-  Data: 0,
-  Segment: 1,
-  Packet: 2,
-  Frame: 3,
+const UNIT_TINT: Record<ExampleStep["unit"], LayerKey | null> = {
+  Data: "app",
+  Segment: "transport",
+  Packet: "network",
+  Frame: "link",
   Bits: null,
 };
 
-const HEADER: Record<ExampleHeader, { label: string; series: number; bytes: number; depth: number }> = {
-  tcp: { label: "TCP header", series: 1, bytes: 20, depth: 1 },
-  ip: { label: "IP header", series: 2, bytes: 20, depth: 2 },
-  eth: { label: "Frame header", series: 3, bytes: 14, depth: 3 },
+const HEADER: Record<ExampleHeader, { label: string; tint: LayerKey; bytes: number; depth: number }> = {
+  tcp: { label: "TCP header", tint: "transport", bytes: 20, depth: 1 },
+  ip: { label: "IP header", tint: "network", bytes: 20, depth: 2 },
+  eth: { label: "Frame header", tint: "link", bytes: 14, depth: 3 },
 };
 
 const REMOVED_NOTE: Record<ExampleHeader, string> = {
@@ -66,8 +67,8 @@ const REMOVED_NOTE: Record<ExampleHeader, string> = {
 const called = (unit: ExampleStep["unit"]) =>
   unit === "Data" || unit === "Bits" ? unit.toLowerCase() : `a ${unit.toLowerCase()}`;
 
-const series = (n: number | null) => (n === null ? "var(--ink-3)" : `var(--s${n + 1})`);
-const seriesInk = (n: number | null) => (n === null ? "var(--ink-2)" : `var(--s${n + 1}-ink)`);
+const colourOf = (t: LayerKey | null) => (t ? layerColour(t) : "var(--ink-3)");
+const inkOf = (t: LayerKey | null) => (t ? layerInk(t) : "var(--ink-2)");
 const wash = (colour: string, pct: number) => `color-mix(in oklab, ${colour} ${pct}%, transparent)`;
 
 export function ExampleSection() {
@@ -175,7 +176,7 @@ export function ExampleSection() {
                 <p className="text-2xs font-medium tracking-wide text-ink-3">Right now it is called</p>
                 <p
                   className="mt-0.5 font-mono text-2xl leading-tight font-semibold"
-                  style={{ color: seriesInk(UNIT_SERIES[cur.unit]) }}
+                  style={{ color: inkOf(UNIT_TINT[cur.unit]) }}
                 >
                   {called(cur.unit)}
                 </p>
@@ -261,7 +262,7 @@ export function UnitNamesPanel() {
   >
     <ul>
       {UNIT_QUESTIONS.map((u) => {
-        const n = u.unit === "Bits" ? null : u.series;
+        const n = u.tint;
         return (
           <li
             key={u.unit}
@@ -270,7 +271,7 @@ export function UnitNamesPanel() {
             <div>
               <span
                 className="inline-block rounded-md px-1.5 py-0.5 font-mono text-xs font-semibold"
-                style={{ background: wash(series(n), 12), color: seriesInk(n) }}
+                style={{ background: wash(colourOf(n), 12), color: inkOf(n) }}
               >
                 {u.unit}
               </span>
@@ -330,8 +331,8 @@ const TOKEN_X: Record<ExamplePlace, number> = {
 const SHORT: Record<number, string> = { 0: "App", 1: "Transport", 2: "Internet", 3: "Link" };
 
 function Scene({ step }: { step: ExampleStep }) {
-  const n = UNIT_SERIES[step.unit];
-  const colour = series(n);
+  const n = UNIT_TINT[step.unit];
+  const colour = colourOf(n);
   const onWire = step.layer === null;
 
   return (
@@ -352,7 +353,7 @@ function Scene({ step }: { step: ExampleStep }) {
             className="block rounded-md px-2 py-0.5 font-mono text-2xs font-bold whitespace-nowrap shadow-sm"
             style={{
               background: onWire ? "var(--surface-2)" : colour,
-              color: onWire ? "var(--ink)" : "var(--bg)",
+              color: onWire ? "var(--ink)" : "var(--l-on)",
               border: onWire ? "1px dashed var(--line-strong)" : `1px solid ${colour}`,
             }}
           >
@@ -392,26 +393,26 @@ function Scene({ step }: { step: ExampleStep }) {
               <p className={clsx("mt-1.5 truncate text-2xs font-semibold", here ? "text-ink" : "text-ink-2")}>
                 {node.name}
               </p>
-              <p className="tnum w-full truncate font-mono text-[9px] text-ink-3 sm:text-[10px]">{node.sub}</p>
+              <p className="tnum w-full truncate font-mono text-[10px] text-ink-3 sm:text-2xs">{node.sub}</p>
 
               {node.layers.length > 0 && (
                 <div className="mt-2 grid w-full max-w-[84px] gap-[3px]">
                   {[0, 1, 2, 3].map((i) => {
                     const used = node.layers.includes(i);
                     const active = step.at === node.id && step.layer === i;
-                    const c = series(TCPIP_LAYERS[i].series);
+                    const c = colourOf(TCPIP_LAYERS[i].tint);
                     return (
                       <div
                         key={i}
                         className={clsx(
-                          "flex h-3 items-center justify-center rounded-[3px] text-[8px] leading-none font-semibold transition-all duration-300 sm:h-4 sm:text-[9px]",
+                          "flex h-3 items-center justify-center rounded-[3px] text-2xs leading-none font-semibold transition-all duration-300 sm:h-5",
                           !used && "border border-dashed border-line",
                         )}
                         style={
                           used
                             ? {
                                 background: active ? c : "var(--surface-3)",
-                                color: active ? "var(--bg)" : "var(--ink-3)",
+                                color: active ? "var(--l-on)" : "var(--ink-3)",
                               }
                             : undefined
                         }
@@ -423,7 +424,7 @@ function Scene({ step }: { step: ExampleStep }) {
                 </div>
               )}
               {node.id === "router" && (
-                <p className="mt-1 hidden text-[10px] leading-tight text-ink-3 sm:block">stops at Internet</p>
+                <p className="mt-1 hidden text-2xs leading-tight text-ink-3 sm:block">stops at Internet</p>
               )}
             </div>
           );
@@ -448,8 +449,8 @@ function Unit({ step, stepIndex }: { step: ExampleStep; stepIndex: number }) {
           key={`gone-${stepIndex}`}
           className="mb-2 flex items-center gap-2 rounded-md border border-dashed px-2.5 py-1.5 text-2xs"
           style={{
-            borderColor: series(HEADER[step.removed].series),
-            color: seriesInk(HEADER[step.removed].series),
+            borderColor: colourOf(HEADER[step.removed].tint),
+            color: inkOf(HEADER[step.removed].tint),
             animation: "peel-off 900ms var(--ease-out-quart) both",
           }}
         >
@@ -509,7 +510,7 @@ function Wrap({
   const present = step.depth >= meta.depth;
   const focused = present && step.focus === kind;
   const leaving = focused && step.verb === "removes";
-  const colour = series(meta.series);
+  const colour = colourOf(meta.tint);
 
   return (
     <div
@@ -524,8 +525,8 @@ function Wrap({
       <Collapse open={present}>
         <div className="flex flex-wrap items-center gap-1 pb-1.5">
           <span
-            className="rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap"
-            style={{ background: colour, color: "var(--bg)" }}
+            className="rounded px-1.5 py-0.5 text-2xs font-bold whitespace-nowrap"
+            style={{ background: colour, color: "var(--l-on)" }}
           >
             {meta.label} · {meta.bytes} B
           </span>
@@ -533,7 +534,7 @@ function Wrap({
             <FieldChip key={f.label} field={f} changed={!!f.key && !!step.changed?.includes(f.key)} />
           ))}
           {leaving && (
-            <span className="text-[10px] font-semibold" style={{ color: seriesInk(meta.series) }}>
+            <span className="text-2xs font-semibold" style={{ color: inkOf(meta.tint) }}>
               coming off
             </span>
           )}
@@ -546,12 +547,12 @@ function Wrap({
         <Collapse open={present}>
           <div className="flex items-center gap-1 pt-1.5">
             <span
-              className="rounded px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap"
-              style={{ background: colour, color: "var(--bg)" }}
+              className="rounded px-1.5 py-0.5 text-2xs font-bold whitespace-nowrap"
+              style={{ background: colour, color: "var(--l-on)" }}
             >
               FCS · 4 B
             </span>
-            <span className="text-[10px] text-ink-3">a checksum, so damage can be detected</span>
+            <span className="text-2xs text-ink-3">a checksum, so damage can be detected</span>
           </div>
         </Collapse>
       )}
@@ -563,7 +564,7 @@ function FieldChip({ field, changed }: { field: Field; changed: boolean }) {
   return (
     <span
       className={clsx(
-        "inline-flex max-w-full items-baseline gap-1 rounded border px-1.5 py-0.5 text-[10px] transition-colors duration-300",
+        "inline-flex max-w-full items-baseline gap-1 rounded border px-1.5 py-0.5 text-2xs transition-colors duration-300",
         changed ? "border-warn bg-warn-wash" : "border-line bg-surface",
       )}
     >
@@ -588,7 +589,7 @@ function Collapse({ open, children }: { open: boolean; children: ReactNode }) {
 }
 
 function DataBox({ focused }: { focused: boolean }) {
-  const colour = series(0);
+  const colour = colourOf("app");
   const lines = EXAMPLE_REQUEST.split("\r\n").filter(Boolean);
   return (
     <div
@@ -599,7 +600,7 @@ function DataBox({ focused }: { focused: boolean }) {
         boxShadow: focused ? `0 0 0 3px ${wash(colour, 22)}` : "none",
       }}
     >
-      <p className="text-[10px] font-bold" style={{ color: seriesInk(0) }}>
+      <p className="text-2xs font-bold" style={{ color: inkOf("app") }}>
         Data · {EXAMPLE_REQUEST.length} B · written by the browser
       </p>
       <pre className="mt-1 overflow-x-auto font-mono text-xs leading-relaxed text-ink">{lines.join("\n")}</pre>
@@ -666,7 +667,8 @@ function UnitLadder({ step }: { step: ExampleStep }) {
       <ol className="mt-2 flex flex-wrap items-center gap-1">
         {LADDER.map((u, i) => {
           const active = u === step.unit;
-          const c = series(UNIT_SERIES[u]);
+          const on = UNIT_TINT[u] ? "var(--l-on)" : "var(--surface)";
+          const c = colourOf(UNIT_TINT[u]);
           return (
             <li key={u} className="flex items-center gap-1">
               <span
@@ -675,7 +677,7 @@ function UnitLadder({ step }: { step: ExampleStep }) {
                   !active && "text-ink-3",
                   beyondRouter(u) && "opacity-40 line-through",
                 )}
-                style={active ? { background: c, color: "var(--bg)" } : { background: "var(--surface)" }}
+                style={active ? { background: c, color: on } : { background: "var(--surface)" }}
               >
                 {u}
               </span>

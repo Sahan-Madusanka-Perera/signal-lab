@@ -14,7 +14,9 @@ import { modPow, makeKeyPair, DEMO_KEYS, shiftCipher, firewallDecide,
          FIREWALL_RULES, TRAFFIC_SAMPLES } from "../src/lib/security.ts";
 import { wavelength, frequencyFrom, period, MEDIA_SPEED, C } from "../src/lib/signal.ts";
 import { GLOSSARY } from "../src/lib/glossary.ts";
-import { LESSONS } from "../src/lib/curriculum.ts";
+import { LESSONS, UNITS } from "../src/lib/curriculum.ts";
+import { PLAIN, RECAP } from "../src/lib/study.ts";
+import { LOADERS, WALKS } from "../src/walks/index.ts";
 
 let fail = 0, pass = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -115,6 +117,47 @@ for (const g of GLOSSARY) {
 }
 const names = GLOSSARY.map((g) => g.term.toLowerCase());
 eq("glossary has no duplicate terms", names.filter((t, i) => names.indexOf(t) !== i), []);
+
+/* ---- every section has a plain-language line, every lesson a recap and a unit ---- */
+const ok = (name: string, cond: boolean) => (cond ? pass++ : (fail++, console.log(`FAIL ${name}`)));
+for (const l of LESSONS) {
+  ok(`recap for ${l.id}`, (RECAP[l.id]?.length ?? 0) >= 3);
+  for (const x of l.sections) if (x.id !== "check") ok(`plain words for ${l.id}#${x.id}`, Boolean(PLAIN[l.id]?.[x.id]));
+  for (const k of Object.keys(PLAIN[l.id] ?? {})) ok(`plain words ${l.id}#${k} belong to a real section`, anchors.get(l.id)!.has(k));
+}
+eq("every lesson is in exactly one unit, in order", UNITS.flatMap((u) => u.ids), LESSONS.map((l) => l.id));
+
+/* ---- walkthroughs: the script matches the picture it is drawn on ---- */
+eq("every walkthrough has a loader", Object.keys(LOADERS).sort(), WALKS.map((w) => w.id).sort());
+for (const meta of WALKS) {
+  const { walk } = await LOADERS[meta.id]();
+  ok(`${meta.id} points at a real section`, Boolean(anchors.get(meta.lessonId)?.has(meta.sectionId)));
+  eq(`${meta.id} id`, walk.id, meta.id);
+  eq(`${meta.id} scenario labels`, walk.scenarios.map((x) => x.label), meta.scenarios);
+  for (const sc of walk.scenarios) {
+    const nodes = new Set((sc.nodes ?? walk.nodes).map((n) => n.id));
+    const links = sc.links ?? walk.links;
+    const joined = (a: string, b: string) => links.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+    for (const l of links) ok(`${meta.id}/${sc.id} link ${l.id} joins real devices`, nodes.has(l.a) && nodes.has(l.b));
+    sc.steps.forEach((st, i) => {
+      const at = `${meta.id}/${sc.id} step ${i + 1}`;
+      ok(`${at} has both wordings`, st.plain.length > 20 && st.exam.length > 20);
+      ok(`${at} has no em dash`, !JSON.stringify(st).includes("\u2014"));
+      for (const n of [...(st.focus ?? []), ...Object.keys(st.set ?? {}), ...(st.say ? [st.say.at] : [])]) ok(`${at} names a real device: ${n}`, nodes.has(n));
+      for (const d of st.down ?? []) ok(`${at} cuts a real link: ${d}`, links.some((l) => l.id === d));
+      for (const m of st.moves ?? []) {
+        ok(`${at} path has two ends`, m.path.length > 1);
+        m.path.slice(1).forEach((n, k) => ok(`${at} has a cable ${m.path[k]} to ${n}`, joined(m.path[k], n)));
+        for (const l of m.packet?.layers ?? []) ok(`${at} headers are filled in`, l.fields.every(([, v]) => v !== ""));
+      }
+      for (const r of st.table?.rows ?? []) eq(`${at} table row width`, r.length, st.table!.cols.length);
+      if (st.ask) {
+        ok(`${at} answer is one of the options`, st.ask.answer >= 0 && st.ask.answer < st.ask.options.length);
+        eq(`${at} options are distinct`, new Set(st.ask.options).size, st.ask.options.length);
+      }
+    });
+  }
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

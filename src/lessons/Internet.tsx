@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { Section } from "../components/LessonPage";
 import { ScopeCanvas } from "../components/ScopeCanvas";
 import { Quiz, type Question } from "../components/Quiz";
+import { Walkthrough } from "../components/walk/Walkthrough";
 import {
   Badge,
   Button,
@@ -19,7 +20,6 @@ import {
 } from "../components/ui";
 import { TAU } from "../lib/signal";
 import {
-  DHCP_STEPS,
   IP_ASSIGNMENT,
   IP_CLASSES,
   NETWORK_SCALES,
@@ -81,8 +81,10 @@ function GatewaySection() {
             draw={({ plot, ctx, palette, time, w, h }) => {
               const cy = h * 0.46;
               const gx = w / 2;
-              const leftHosts = [0.1, 0.22].map((f) => w * f);
-              const rightHosts = [0.78, 0.9].map((f) => w * f);
+              const tight = w < 480;
+              const half = tight ? 17 : 24;
+              const leftHosts = (tight ? [0.075, 0.21] : [0.1, 0.22]).map((f) => w * f);
+              const rightHosts = (tight ? [0.79, 0.925] : [0.78, 0.9]).map((f) => w * f);
 
               const drawLan = (xs: number[], colour: string, label: string, cidr: string, hubX: number) => {
                 ctx.save();
@@ -102,10 +104,10 @@ function GatewaySection() {
                   ctx.strokeStyle = colour;
                   ctx.lineWidth = 1.8;
                   ctx.beginPath();
-                  ctx.roundRect(x - 24, cy - 16, 48, 32, 6);
+                  ctx.roundRect(x - half, cy - 16, half * 2, 32, 6);
                   ctx.fill();
                   ctx.stroke();
-                  ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
+                  ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                   ctx.fillStyle = colour;
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
@@ -113,8 +115,8 @@ function GatewaySection() {
                   ctx.restore();
                 });
 
-                plot.text(hubX, cy + 40, label, colour, { size: 10, weight: 700, align: "center" });
-                plot.text(hubX, cy + 54, cidr, palette.inkFaint, { size: 9, align: "center" });
+                plot.text(hubX, cy + 40, label, colour, { size: 11.5, weight: 700, align: "center" });
+                plot.text(hubX, cy + 54, cidr, palette.inkFaint, { size: 11, align: "center" });
               };
 
               drawLan(leftHosts, palette.series[1], "LAN A · Ethernet", "192.168.1.0/24", w * 0.31);
@@ -152,17 +154,17 @@ function GatewaySection() {
               ctx.roundRect(gx - 42, cy - 20, 84, 40, 8);
               ctx.fill();
               ctx.stroke();
-              ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+              ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
               ctx.fillStyle = palette.series[0];
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.fillText("GATEWAY", gx, cy);
               ctx.restore();
 
-              plot.text(gx - 46, cy - 30, "192.168.1.1", palette.series[1], { size: 9, align: "right", weight: 700 });
-              plot.text(gx + 46, cy - 30, "192.168.2.1", palette.series[3], { size: 9, weight: 700 });
+              plot.text(gx - 46, cy - 30, "192.168.1.1", palette.series[1], { size: 11, align: "right", weight: 700 });
+              plot.text(gx + 46, cy - 30, "192.168.2.1", palette.series[3], { size: 11, weight: 700 });
               plot.text(w / 2, h - 14, "one device, one interface on each network", palette.inkFaint, {
-                size: 10,
+                size: 11.5,
                 align: "center",
               });
             }}
@@ -213,7 +215,7 @@ function ScaleSection() {
       lead="Once networks can be joined to other networks there is no longer one kind of network. The names simply describe how large an area a network covers, and usually who owns it. They are not different technologies; a WAN is built from the same frames and packets as the LAN in your house."
     >
       <Panel title="From a pair of earphones to the whole Internet" subtitle="Select a size to see what it covers.">
-        <Scope height={168}>
+        <Scope height={192}>
           <ScopeCanvas
             label={`The five network sizes drawn to scale: ${NETWORK_SCALES.map((s) => `${s.abbr}, ${s.reach}`).join("; ")}`}
             deps={[pick]}
@@ -225,8 +227,8 @@ function ScaleSection() {
               const x0 = gutter;
               // Each bar's length is the ground that size of network covers. The
               // smallest is a tenth of the largest, so the ladder is the point.
-              const full = w - gutter - (narrow ? 96 : 150);
-              const rowH = (h - 40) / NETWORK_SCALES.length;
+              const full = w - gutter - 178;
+              const rowH = (h - 52) / NETWORK_SCALES.length;
 
               NETWORK_SCALES.forEach((s, i) => {
                 const on = s.abbr === pick;
@@ -253,14 +255,14 @@ function ScaleSection() {
                   baseline: "middle",
                 });
                 plot.text(x0 + bw + 8, y, s.reach, on ? palette.inkStrong : palette.inkFaint, {
-                  size: 9,
+                  size: 11,
                   weight: on ? 700 : 500,
                   baseline: "middle",
                 });
               });
 
               plot.text(x0, h - 15, "each bar is the area that size of network covers", palette.inkFaint, {
-                size: 9,
+                size: 11,
               });
             }}
           />
@@ -940,7 +942,6 @@ function SplitSection() {
  * ================================================================== */
 
 function PrivateSection() {
-  const [step, setStep] = useState(0);
   const [check, setCheck] = useState("192.168.1.50");
   const checkVal = ipToInt(check);
 
@@ -950,173 +951,56 @@ function PrivateSection() {
       title="Private addresses, and getting one automatically"
       lead="Three blocks of the address space are reserved for use inside private networks. They are not routed on the Internet, so the same 192.168.1.5 can be used in millions of homes at once. This is how four billion addresses have been enough for so many devices."
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <Panel title="The three private ranges" bodyClassName="p-0">
-          <ul className="divide-y divide-[var(--line)]">
-            {PRIVATE_RANGES.map((r) => (
-              <li key={r.cidr} className="px-4 py-3">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="tnum font-mono text-sm font-semibold text-ink">{r.cidr}</span>
-                  <span className="tnum font-mono text-2xs text-ink-3">{r.count} addresses</span>
-                </div>
-                <p className="tnum mt-0.5 font-mono text-2xs text-ink-2">
-                  {r.from} – {r.to}
-                </p>
-                <p className="mt-0.5 text-2xs text-ink-3">{r.note}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="border-t border-line p-4">
-            <label htmlFor="priv-check" className="text-xs font-medium text-ink-2">
-              Check an address
-            </label>
-            <div className="mt-1.5 flex flex-wrap items-center gap-3">
-              <input
-                id="priv-check"
-                value={check}
-                onChange={(e) => setCheck(e.target.value)}
-                spellCheck={false}
-                inputMode="decimal"
-                className={clsx(
-                  "tnum h-9 w-[180px] rounded-lg border bg-surface px-3 font-mono text-sm text-ink outline-none transition-colors",
-                  checkVal !== null ? "border-line focus:border-brand" : "border-bad",
-                )}
-              />
-              {checkVal !== null && (
-                <Badge tone={isLoopback(checkVal) ? "neutral" : isPrivate(checkVal) ? "brand" : "ok"}>
-                  {isLoopback(checkVal) ? "Loopback" : isPrivate(checkVal) ? "Private" : "Public"}
-                </Badge>
-              )}
-            </div>
-            {checkVal !== null && (
-              <p className="mt-2 max-w-[54ch] text-2xs text-ink-3">
-                {isLoopback(checkVal)
-                  ? "127.x.x.x always means this machine. Traffic sent here never reaches the network at all."
-                  : isPrivate(checkVal)
-                    ? "Routers on the Internet drop packets addressed to this range, so it is safe to reuse inside any private network."
-                    : "This is a globally routable address. It must be unique across the whole Internet, and is allocated by an ISP."}
+      <Panel title="The three private ranges" bodyClassName="p-0">
+        <ul className="divide-y divide-[var(--line)]">
+          {PRIVATE_RANGES.map((r) => (
+            <li key={r.cidr} className="px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <span className="tnum font-mono text-sm font-semibold text-ink">{r.cidr}</span>
+                <span className="tnum font-mono text-2xs text-ink-3">{r.count} addresses</span>
+              </div>
+              <p className="tnum mt-0.5 font-mono text-2xs text-ink-2">
+                {r.from} – {r.to}
               </p>
+              <p className="mt-0.5 text-2xs text-ink-3">{r.note}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="border-t border-line p-4">
+          <label htmlFor="priv-check" className="text-xs font-medium text-ink-2">
+            Check an address
+          </label>
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <input
+              id="priv-check"
+              value={check}
+              onChange={(e) => setCheck(e.target.value)}
+              spellCheck={false}
+              inputMode="decimal"
+              className={clsx(
+                "tnum h-9 w-[180px] rounded-lg border bg-surface px-3 font-mono text-sm text-ink outline-none transition-colors",
+                checkVal !== null ? "border-line focus:border-brand" : "border-bad",
+              )}
+            />
+            {checkVal !== null && (
+              <Badge tone={isLoopback(checkVal) ? "neutral" : isPrivate(checkVal) ? "brand" : "ok"}>
+                {isLoopback(checkVal) ? "Loopback" : isPrivate(checkVal) ? "Private" : "Public"}
+              </Badge>
             )}
           </div>
-        </Panel>
+          {checkVal !== null && (
+            <p className="mt-2 max-w-[54ch] text-2xs text-ink-3">
+              {isLoopback(checkVal)
+                ? "127.x.x.x always means this machine. Traffic sent here never reaches the network at all."
+                : isPrivate(checkVal)
+                  ? "Routers on the Internet drop packets addressed to this range, so it is safe to reuse inside any private network."
+                  : "This is a globally routable address. It must be unique across the whole Internet, and is allocated by an ISP."}
+            </p>
+          )}
+        </div>
+      </Panel>
 
-        <Panel
-          title="DHCP: four messages to get an address"
-          subtitle={DHCP_STEPS[step].detail}
-          actions={
-            <div className="flex gap-1.5">
-              <Button size="sm" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>
-                Back
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={() => setStep((s) => (s + 1) % DHCP_STEPS.length)}
-              >
-                {step === DHCP_STEPS.length - 1 ? "Start again" : "Next"}
-              </Button>
-            </div>
-          }
-        >
-          <Scope height={160}>
-            <ScopeCanvas
-              label={`DHCP step ${step + 1} of 4: ${DHCP_STEPS[step].step}, from ${DHCP_STEPS[step].from} to ${DHCP_STEPS[step].to}`}
-              animate
-              deps={[step]}
-              bounds={{ x0: 0, x1: 1, y0: 0, y1: 1 }}
-              insets={{ left: 0, right: 0, top: 0, bottom: 0 }}
-              draw={({ plot, ctx, palette, time, w, h }) => {
-                const y = h * 0.44;
-                const cx = 62;
-                const sx = w - 62;
-                const cur = DHCP_STEPS[step];
-                const fromClient = cur.from === "Client";
-
-                ctx.save();
-                ctx.strokeStyle = palette.gridMajor;
-                ctx.lineWidth = 2.4;
-                ctx.beginPath();
-                ctx.moveTo(cx, y);
-                ctx.lineTo(sx, y);
-                ctx.stroke();
-                ctx.restore();
-
-                const p = (time * 0.55) % 1.4;
-                const u = Math.min(1, p);
-                const px = fromClient ? cx + (sx - cx) * u : sx - (sx - cx) * u;
-                const colour = fromClient ? palette.series[0] : palette.series[2];
-
-                ctx.save();
-                ctx.fillStyle = colour;
-                if (palette.isDark) {
-                  ctx.shadowColor = colour;
-                  ctx.shadowBlur = 14;
-                }
-                ctx.beginPath();
-                ctx.roundRect(px - 24, y - 9, 48, 18, 4);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-                ctx.font = '700 9px "JetBrains Mono Variable", ui-monospace, monospace';
-                ctx.fillStyle = palette.bg;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText(cur.step.toUpperCase().slice(0, 8), px, y + 0.5);
-                ctx.restore();
-
-                const box = (x: number, label: string, sub: string, c: string) => {
-                  ctx.save();
-                  ctx.fillStyle = palette.bg;
-                  ctx.strokeStyle = c;
-                  ctx.lineWidth = 2;
-                  ctx.beginPath();
-                  ctx.roundRect(x - 46, y - 22, 92, 44, 7);
-                  ctx.fill();
-                  ctx.stroke();
-                  ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
-                  ctx.fillStyle = c;
-                  ctx.textAlign = "center";
-                  ctx.textBaseline = "middle";
-                  ctx.fillText(label, x, y - 5);
-                  ctx.font = '500 9px "JetBrains Mono Variable", ui-monospace, monospace';
-                  ctx.fillStyle = palette.ink;
-                  ctx.fillText(sub, x, y + 9);
-                  ctx.restore();
-                };
-
-                box(cx, "CLIENT", step === 3 ? "192.168.1.42" : "no address", palette.series[0]);
-                box(sx, "DHCP", "192.168.1.1", palette.series[2]);
-
-                plot.text(w / 2, h - 30, `src ${cur.src}`, palette.inkFaint, { size: 9, align: "center" });
-                plot.text(w / 2, h - 16, `dst ${cur.dst}`, palette.inkFaint, { size: 9, align: "center" });
-              }}
-            />
-          </Scope>
-
-          <ol className="mt-3 grid grid-cols-4 gap-1.5">
-            {DHCP_STEPS.map((s, i) => (
-              <li key={s.step}>
-                <button
-                  type="button"
-                  onClick={() => setStep(i)}
-                  className={clsx(
-                    "w-full rounded-lg border px-2 py-1.5 text-center transition-colors",
-                    i === step ? "border-brand-edge bg-brand-wash" : "border-line bg-surface hover:bg-surface-2",
-                    i < step && "opacity-70",
-                  )}
-                >
-                  <span className="block text-2xs font-semibold text-ink">{s.step}</span>
-                  <span className="block text-2xs text-ink-3">{i + 1}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-
-          <p className="mt-3 max-w-[60ch] text-2xs text-ink-3">
-            Notice the first three messages are broadcast. The client has no address yet, so nothing
-            can send to it directly, and the only way to reach it is to address the whole LAN.
-          </p>
-        </Panel>
-      </div>
+      <Walkthrough id="dhcp" />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2">
         {IP_ASSIGNMENT.map((a) => (
@@ -1238,6 +1122,7 @@ function RoutingSection() {
       title="Each packet finds its own way, and arrival is not guaranteed"
       lead="A message is not sent as one large piece. It is divided into packets, each carrying the destination address in its own header, and each forwarded independently. Routers pass a packet on towards the destination using their routing tables, and if a link fails, later packets simply take a different path."
     >
+      <Walkthrough id="routing" />
       <Panel
         title="Packet switching"
         subtitle={
@@ -1324,7 +1209,7 @@ function RoutingSection() {
                 ctx.roundRect(px - 9, py - 5.5, 18, 11, 3);
                 ctx.fill();
                 ctx.shadowBlur = 0;
-                ctx.font = '700 8px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 10px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = palette.bg;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -1346,7 +1231,7 @@ function RoutingSection() {
                 else ctx.arc(p.x, p.y, 19, 0, TAU);
                 ctx.fill();
                 ctx.stroke();
-                ctx.font = '700 10px "JetBrains Mono Variable", ui-monospace, monospace';
+                ctx.font = '700 11.5px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
                 ctx.fillStyle = colour;
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
@@ -1355,7 +1240,7 @@ function RoutingSection() {
               }
 
               plot.text(w / 2, h - 16, "each packet is forwarded on its own, and may not even take the same route", palette.inkFaint, {
-                size: 10,
+                size: 11.5,
                 align: "center",
               });
             }}

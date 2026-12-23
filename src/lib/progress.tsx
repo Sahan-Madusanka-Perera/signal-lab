@@ -14,13 +14,16 @@ export type Progress = {
   quizzes: Record<string, string[]>;
   /** lessonId -> visited */
   visited: string[];
+  /** Walkthroughs played to the end. */
+  watched: string[];
 };
 
-const EMPTY: Progress = { quizzes: {}, visited: [] };
+const EMPTY: Progress = { quizzes: {}, visited: [], watched: [] };
 
 type Ctx = {
   progress: Progress;
   markVisited: (lessonId: string) => void;
+  markWatched: (walkId: string) => void;
   markQuiz: (lessonId: string, questionId: string) => void;
   lessonScore: (lessonId: string) => { done: number; total: number };
   reset: () => void;
@@ -35,7 +38,7 @@ function load(): Progress {
     const raw = localStorage.getItem(KEY);
     if (!raw) return EMPTY;
     const parsed = JSON.parse(raw) as Progress;
-    return { quizzes: parsed.quizzes ?? {}, visited: parsed.visited ?? [] };
+    return { quizzes: parsed.quizzes ?? {}, visited: parsed.visited ?? [], watched: parsed.watched ?? [] };
   } catch {
     return EMPTY;
   }
@@ -62,6 +65,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setProgress((p) => (p.visited.includes(lessonId) ? p : { ...p, visited: [...p.visited, lessonId] }));
   }, []);
 
+  const markWatched = useCallback((walkId: string) => {
+    setProgress((p) => (p.watched.includes(walkId) ? p : { ...p, watched: [...p.watched, walkId] }));
+  }, []);
+
   const markQuiz = useCallback((lessonId: string, questionId: string) => {
     setProgress((p) => {
       const cur = p.quizzes[lessonId] ?? [];
@@ -85,8 +92,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => setProgress(EMPTY), []);
 
   const value = useMemo(
-    () => ({ progress, markVisited, markQuiz, lessonScore, reset, totalQuestions, registerQuestionCount }),
-    [progress, markVisited, markQuiz, lessonScore, reset, totalQuestions, registerQuestionCount],
+    () => ({ progress, markVisited, markWatched, markQuiz, lessonScore, reset, totalQuestions, registerQuestionCount }),
+    [progress, markVisited, markWatched, markQuiz, lessonScore, reset, totalQuestions, registerQuestionCount],
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

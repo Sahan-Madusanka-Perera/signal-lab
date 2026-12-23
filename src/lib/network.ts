@@ -363,45 +363,6 @@ export function prefixForHosts(hosts: number): number {
 }
 
 /* ================================================================== *
- * 6.7 DHCP
- * ================================================================== */
-
-export const DHCP_STEPS = [
-  {
-    step: "Discover",
-    from: "Client",
-    to: "Broadcast",
-    detail: "The new host has no address yet, so it sends a broadcast to the whole LAN: is there a DHCP server here?",
-    src: "0.0.0.0",
-    dst: "255.255.255.255",
-  },
-  {
-    step: "Offer",
-    from: "Server",
-    to: "Client",
-    detail: "A DHCP server replies with an address it offers to lend, plus the subnet mask, gateway and DNS server.",
-    src: "192.168.1.1",
-    dst: "255.255.255.255",
-  },
-  {
-    step: "Request",
-    from: "Client",
-    to: "Broadcast",
-    detail: "The client formally asks for that address. It broadcasts again so any other server that made an offer knows that its offer was not accepted.",
-    src: "0.0.0.0",
-    dst: "255.255.255.255",
-  },
-  {
-    step: "Acknowledge",
-    from: "Server",
-    to: "Client",
-    detail: "The server confirms the lease and how long it lasts. Only now may the client use the address.",
-    src: "192.168.1.1",
-    dst: "192.168.1.42",
-  },
-];
-
-/* ================================================================== *
  * 6.8 Ports and transport
  * ================================================================== */
 
@@ -499,40 +460,6 @@ export const TOP_LEVEL_DOMAINS = [
   { tld: ".lk", what: "Sri Lanka", kind: "country" },
   { tld: ".uk", what: "United Kingdom", kind: "country" },
   { tld: ".in", what: "India", kind: "country" },
-];
-
-/** The servers a resolver walks, in order, to answer one query. */
-export const DNS_RESOLUTION = [
-  {
-    to: "Local resolver",
-    ask: "www.example.com: what is the IP?",
-    answer: "Not in my cache. I will find out.",
-    detail: "Your computer asks the resolver configured by DHCP, usually at your ISP or your router.",
-  },
-  {
-    to: "Root server",
-    ask: "www.example.com?",
-    answer: "I do not know, but ask the .com servers. Here they are.",
-    detail: "The thirteen root server addresses are built into every resolver. Root servers know only the top-level domains.",
-  },
-  {
-    to: ".com server",
-    ask: "www.example.com?",
-    answer: "I do not know, but example.com is handled by ns1.example.com.",
-    detail: "The TLD server knows which name servers are authoritative for each domain registered under it.",
-  },
-  {
-    to: "example.com server",
-    ask: "www.example.com?",
-    answer: "93.184.216.34.",
-    detail: "This is the authoritative server, the one the domain's own administrator controls. Its answer is the real one.",
-  },
-  {
-    to: "Back to the client",
-    ask: "—",
-    answer: "93.184.216.34, cached for next time.",
-    detail: "The resolver caches the answer so the next lookup for this name does not need to go through the tree again.",
-  },
 ];
 
 /* ================================================================== *

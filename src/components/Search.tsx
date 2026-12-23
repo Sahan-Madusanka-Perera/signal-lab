@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import { LESSONS } from "../lib/curriculum";
 import { GLOSSARY, searchGlossary } from "../lib/glossary";
+import { WALKS } from "../walks";
+import { SearchIcon } from "./icons";
 
 /**
  * One place to look anything up: the twelve levels, every section inside them,
- * and the hundred terms the paper expects a definition for.
+ * the walkthroughs, and the hundred terms the exam expects a definition for.
  *
  * A student who meets "attenuation" again in 6.12 should not have to remember
  * that 6.2 taught it, so a term match shows the definition straight away and
@@ -14,6 +16,7 @@ import { GLOSSARY, searchGlossary } from "../lib/glossary";
  */
 
 type Hit =
+  | { kind: "walk"; id: string; code: string; title: string; sub: string; to: string }
   | { kind: "lesson"; id: string; code: string; title: string; sub: string; to: string }
   | { kind: "section"; id: string; code: string; title: string; sub: string; to: string }
   | { kind: "term"; id: string; code: string; title: string; sub: string; to: string };
@@ -60,8 +63,17 @@ function buildHits(query: string): Hit[] {
     };
   });
 
+  const walks: Hit[] = WALKS.filter((w) => `${w.id} ${w.title} ${w.question}`.toLowerCase().includes(q)).map((w) => ({
+    kind: "walk" as const,
+    id: `walk:${w.id}`,
+    code: lessonOf(w.lessonId).code,
+    title: w.title,
+    sub: w.question,
+    to: `/watch/${w.id}`,
+  }));
+
   // Terms first: a one-line definition is usually what was wanted.
-  return [...terms, ...lessons, ...sections].slice(0, 24);
+  return [...terms.slice(0, 6), ...walks, ...lessons, ...sections, ...terms.slice(6)].slice(0, 24);
 }
 
 export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -97,17 +109,6 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
     (hit: Hit) => {
       onClose();
       navigate(hit.to);
-      // The lesson chunk may still be loading, so the anchor is scrolled to
-      // once it exists rather than immediately.
-      const hash = hit.to.split("#")[1];
-      if (!hash) return;
-      let tries = 0;
-      const find = () => {
-        const el = document.getElementById(hash);
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-        else if (tries++ < 40) requestAnimationFrame(find);
-      };
-      requestAnimationFrame(find);
     },
     [navigate, onClose],
   );
@@ -145,29 +146,26 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         type="button"
         aria-label="Close search"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-[oklch(0_0_0/0.4)] backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-[oklch(0.2_0.04_262/0.55)]"
       />
 
       <div
-        className="relative flex max-h-[70vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl border border-line bg-bg shadow-[0_24px_60px_-12px_oklch(0_0_0/0.45)]"
+        className="relative flex max-h-[70vh] w-full max-w-[620px] flex-col overflow-hidden rounded-2xl border-2 border-ink bg-surface"
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0 text-ink-3">
-            <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6" />
-            <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          <span className="text-ink-2"><SearchIcon /></span>
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search levels, sections and terms"
-            aria-label="Search levels, sections and terms"
+            placeholder="Search lessons, walkthroughs and terms"
+            aria-label="Search lessons, walkthroughs and terms"
             autoComplete="off"
             spellCheck={false}
-            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-2"
           />
-          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-2xs text-ink-3 sm:block">
+          <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-2xs text-ink-2 sm:block">
             Esc
           </kbd>
         </div>
@@ -190,7 +188,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                     onClick={() => go(h)}
                     className={clsx(
                       "flex w-full items-start gap-3 px-4 py-2 text-left",
-                      i === active && "bg-surface-2",
+                      i === active && "bg-brand-wash",
                     )}
                   >
                     <span className="tnum mt-[3px] w-8 shrink-0 font-mono text-2xs font-semibold text-brand">
@@ -199,8 +197,8 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-ink">{h.title}</span>
-                        <span className="shrink-0 text-2xs text-ink-3">
-                          {h.kind === "term" ? "term" : h.kind === "lesson" ? "level" : "section"}
+                        <span className="shrink-0 text-2xs text-ink-2">
+                          {h.kind === "term" ? "term" : h.kind === "walk" ? "walkthrough" : h.kind === "lesson" ? "level" : "section"}
                         </span>
                       </span>
                       <span className="mt-0.5 block text-xs leading-relaxed text-ink-2">{h.sub}</span>
@@ -212,7 +210,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-2xs text-ink-3">
+        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-2xs text-ink-2">
           <Hint keys="↑↓" label="move" />
           <Hint keys="↵" label="open" />
           <span className="ml-auto tnum">{GLOSSARY.length} terms</span>
@@ -236,14 +234,14 @@ function EmptyPrompt({ onPick }: { onPick: (q: string) => void }) {
   const suggestions = ["subnet mask", "attenuation", "CSMA/CD", "encapsulation", "NAT", "parity"];
   return (
     <div className="px-4 py-5">
-      <p className="text-2xs font-semibold tracking-wide text-ink-3">TRY</p>
+      <p className="text-sm font-bold text-ink">Try one of these</p>
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         {suggestions.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => onPick(s)}
-            className="rounded-md border border-line px-2 py-1 text-xs text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            className="rounded-lg border-[1.5px] border-line-strong px-3 py-1.5 text-sm text-ink transition-colors hover:border-ink hover:bg-surface-2"
           >
             {s}
           </button>
@@ -273,15 +271,12 @@ export function SearchButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Search levels, sections and terms"
-        className="flex h-9 items-center gap-2 rounded-lg border border-line px-2.5 text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+        aria-label="Search lessons, walkthroughs and terms"
+        className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2.5 text-ink transition-colors hover:bg-surface-3 md:border-[1.5px] md:border-line-strong"
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0">
-          <circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-        <span className="hidden text-xs sm:inline">Search</span>
-        <kbd className="hidden rounded border border-line px-1 font-mono text-2xs md:inline">⌘K</kbd>
+        <SearchIcon />
+        <span className="hidden text-sm md:inline">Search</span>
+        <kbd className="hidden rounded bg-surface-3 px-1.5 font-mono text-2xs xl:inline">⌘K</kbd>
       </button>
       <SearchDialog open={open} onClose={() => setOpen(false)} />
     </>
