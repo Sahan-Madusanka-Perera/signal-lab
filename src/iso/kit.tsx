@@ -1,3 +1,4 @@
+import type { LayerKey } from "../lib/layers";
 import type { ReactNode } from "react";
 
 /**
@@ -419,7 +420,7 @@ export function Device({ kind }: { kind: DeviceKind }): ReactNode {
  * Packets: one brick per header, clipped onto the data.
  * ------------------------------------------------------------------ */
 
-export type LayerKey = "app" | "transport" | "network" | "link";
+export type { LayerKey };
 export type PacketShape = "bricks" | "digital" | "analog" | "locked";
 
 const LAYER_COLOUR: Record<LayerKey, string> = {

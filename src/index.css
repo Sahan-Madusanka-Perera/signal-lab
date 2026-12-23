@@ -73,6 +73,12 @@
   --l-transport: oklch(0.83 0.17 88);
   --l-network: oklch(0.58 0.17 254);
   --l-link: oklch(0.62 0.15 153);
+  /* The same hues as text, and the text that sits on a solid layer colour. */
+  --l-app-ink: oklch(0.5 0.19 27);
+  --l-transport-ink: oklch(0.47 0.1 80);
+  --l-network-ink: oklch(0.47 0.17 256);
+  --l-link-ink: oklch(0.45 0.11 153);
+  --l-on: oklch(0.13 0.03 264);
 
   /* Instrument surface (the "scope") */
   --scope-bg: oklch(0.988 0.006 235);
@@ -167,6 +173,11 @@
   --l-transport: oklch(0.84 0.16 88);
   --l-network: oklch(0.66 0.15 250);
   --l-link: oklch(0.69 0.14 153);
+  --l-app-ink: oklch(0.76 0.14 25);
+  --l-transport-ink: oklch(0.84 0.14 88);
+  --l-network-ink: oklch(0.77 0.11 248);
+  --l-link-ink: oklch(0.78 0.13 153);
+  --l-on: oklch(0.13 0.03 264);
 
   --scope-bg: oklch(0.178 0.03 263);
   --scope-grid: oklch(0.262 0.034 262);
@@ -248,6 +259,11 @@
   --l-transport: oklch(0.84 0.16 88);
   --l-network: oklch(0.66 0.15 250);
   --l-link: oklch(0.69 0.14 153);
+  --l-app-ink: oklch(0.76 0.14 25);
+  --l-transport-ink: oklch(0.84 0.14 88);
+  --l-network-ink: oklch(0.77 0.11 248);
+  --l-link-ink: oklch(0.78 0.13 153);
+  --l-on: oklch(0.13 0.03 264);
 
   --scope-bg: oklch(0.178 0.03 263);
   --scope-grid: oklch(0.262 0.034 262);

@@ -8,6 +8,8 @@
  * same arithmetic.
  */
 
+import type { LayerKey } from "./layers.ts";
+
 export type Layer = {
   id: string;
   /** Layer number within its own model, counted from the bottom. */
@@ -22,11 +24,11 @@ export type Layer = {
   /** Protocols, devices or standards that live here. */
   examples: string[];
   /**
-   * Series colour index. Every OSI layer carries the colour of the TCP/IP layer
+   * Layer colour. Every OSI layer carries the colour of the TCP/IP layer
    * it maps to, so the correspondence between the two models is legible without
    * reading a single label.
    */
-  series: number;
+  tint: LayerKey;
 };
 
 /* ================================================================== *
@@ -46,7 +48,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Data",
     examples: ["HTTP", "FTP", "SMTP", "DNS", "Telnet"],
-    series: 0,
+    tint: "app",
   },
   {
     id: "osi-presentation",
@@ -60,7 +62,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Data",
     examples: ["ASCII / Unicode", "JPEG", "Encryption"],
-    series: 0,
+    tint: "app",
   },
   {
     id: "osi-session",
@@ -74,7 +76,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Data",
     examples: ["Login sessions", "Remote procedure calls"],
-    series: 0,
+    tint: "app",
   },
   {
     id: "osi-transport",
@@ -88,7 +90,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Segment",
     examples: ["TCP", "UDP"],
-    series: 1,
+    tint: "transport",
   },
   {
     id: "osi-network",
@@ -102,7 +104,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Packet",
     examples: ["IP", "ICMP", "Routers"],
-    series: 2,
+    tint: "network",
   },
   {
     id: "osi-datalink",
@@ -116,7 +118,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Frame",
     examples: ["Ethernet", "MAC addresses", "Switches"],
-    series: 3,
+    tint: "link",
   },
   {
     id: "osi-physical",
@@ -130,7 +132,7 @@ export const OSI_LAYERS: Layer[] = [
     ],
     unit: "Bit",
     examples: ["Cables", "Connectors", "Hubs", "Repeaters"],
-    series: 3,
+    tint: "link",
   },
 ];
 
@@ -151,7 +153,7 @@ export const TCPIP_LAYERS: Layer[] = [
     ],
     unit: "Data",
     examples: ["FTP", "Telnet", "SMTP", "HTTP", "DNS"],
-    series: 0,
+    tint: "app",
   },
   {
     id: "tcp-transport",
@@ -165,7 +167,7 @@ export const TCPIP_LAYERS: Layer[] = [
     ],
     unit: "Segment",
     examples: ["TCP", "UDP"],
-    series: 1,
+    tint: "transport",
   },
   {
     id: "tcp-internet",
@@ -179,7 +181,7 @@ export const TCPIP_LAYERS: Layer[] = [
     ],
     unit: "Packet",
     examples: ["IP", "ICMP", "ARP"],
-    series: 2,
+    tint: "network",
   },
   {
     id: "tcp-hostnet",
@@ -193,7 +195,7 @@ export const TCPIP_LAYERS: Layer[] = [
     ],
     unit: "Frame, then bits",
     examples: ["Ethernet", "Wi-Fi", "Cables and connectors"],
-    series: 3,
+    tint: "link",
   },
 ];
 
@@ -249,7 +251,7 @@ export type EncapStep = {
   trailerBytes: number;
   /** What the header this layer adds is actually for. */
   adds: string;
-  series: number;
+  tint: LayerKey;
 };
 
 export const ENCAP_STEPS: EncapStep[] = [
@@ -259,7 +261,7 @@ export const ENCAP_STEPS: EncapStep[] = [
     headerBytes: 0,
     trailerBytes: 0,
     adds: "The message itself: the text of a request, or part of a file.",
-    series: 0,
+    tint: "app",
   },
   {
     layer: "Transport",
@@ -267,7 +269,7 @@ export const ENCAP_STEPS: EncapStep[] = [
     headerBytes: 20,
     trailerBytes: 0,
     adds: "Source and destination port numbers, a sequence number and a checksum.",
-    series: 1,
+    tint: "transport",
   },
   {
     layer: "Internet",
@@ -275,7 +277,7 @@ export const ENCAP_STEPS: EncapStep[] = [
     headerBytes: 20,
     trailerBytes: 0,
     adds: "Source and destination IP addresses, and a time-to-live.",
-    series: 2,
+    tint: "network",
   },
   {
     layer: "Data link",
@@ -283,7 +285,7 @@ export const ENCAP_STEPS: EncapStep[] = [
     headerBytes: 14,
     trailerBytes: 4,
     adds: "Source and destination MAC addresses in front, a frame check sequence behind.",
-    series: 3,
+    tint: "link",
   },
   {
     layer: "Physical",
@@ -291,7 +293,7 @@ export const ENCAP_STEPS: EncapStep[] = [
     headerBytes: 0,
     trailerBytes: 0,
     adds: "No header. The frame becomes a stream of signal elements on the medium.",
-    series: 3,
+    tint: "link",
   },
 ];
 
@@ -713,9 +715,9 @@ export const EXAMPLE_STEPS: ExampleStep[] = [
 
 /** The five names, and the one question each wrapper answers. */
 export const UNIT_QUESTIONS = [
-  { unit: "Data", layer: "Application", question: "What do I want to say?", answer: "The message itself", example: "GET / HTTP/1.1", series: 0 },
-  { unit: "Segment", layer: "Transport", question: "Which program is it for?", answer: "Port numbers", example: "51234 → 80", series: 1 },
-  { unit: "Packet", layer: "Internet", question: "Which computer, anywhere in the world?", answer: "IP addresses", example: "→ 93.184.216.34", series: 2 },
-  { unit: "Frame", layer: "Host to network", question: "Which device next, on this link?", answer: "MAC addresses", example: "→ 3c:52:82:1a:00:01", series: 3 },
-  { unit: "Bits", layer: "Physical medium", question: "How does it travel?", answer: "0s and 1s as a signal", example: "00111100 01010010…", series: 4 },
+  { unit: "Data", layer: "Application", question: "What do I want to say?", answer: "The message itself", example: "GET / HTTP/1.1", tint: "app" },
+  { unit: "Segment", layer: "Transport", question: "Which program is it for?", answer: "Port numbers", example: "51234 → 80", tint: "transport" },
+  { unit: "Packet", layer: "Internet", question: "Which computer, anywhere in the world?", answer: "IP addresses", example: "→ 93.184.216.34", tint: "network" },
+  { unit: "Frame", layer: "Host to network", question: "Which device next, on this link?", answer: "MAC addresses", example: "→ 3c:52:82:1a:00:01", tint: "link" },
+  { unit: "Bits", layer: "Physical medium", question: "How does it travel?", answer: "0s and 1s as a signal", example: "00111100 01010010…", tint: null },
 ] as const;

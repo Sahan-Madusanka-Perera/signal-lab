@@ -128,6 +128,12 @@ each hue also has a text-safe step (`--s1-ink`…`--s5-ink`) that clears 4.5:1 o
 every panel background. Anything painting a hue onto text goes through
 `textInk()` in `src/components/ui.tsx`.
 
+The four protocol layers have colours of their own (`--l-app`, `--l-transport`,
+`--l-network`, `--l-link`), each with a text-safe `-ink` step, and `--l-on` for
+text on a solid fill. `src/lib/layers.ts` hands them out. Anything that stands
+for a layer uses these, never a series colour, so TCP is yellow and IP is blue
+in every drawing.
+
 Canvas code never hard-codes a colour. It reads the live custom properties
 through `usePalette()`, so a theme switch can't leave a plot on stale colours.
 

@@ -57,7 +57,7 @@ export function Button({
  */
 export function textInk(color?: string): string | undefined {
   if (!color) return undefined;
-  const m = color.match(/^var\(--(s[1-5])\)$/);
+  const m = color.match(/^var\(--(s[1-5]|l-(?:app|transport|network|link))\)$/);
   return m ? `var(--${m[1]}-ink)` : color;
 }
 

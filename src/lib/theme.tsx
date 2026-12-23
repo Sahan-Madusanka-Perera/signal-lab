@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { LayerKey } from "./layers";
 
 export type ThemeChoice = "light" | "dark" | "system";
 
@@ -85,6 +86,10 @@ export type Palette = {
   line: string;
   brand: string;
   series: [string, string, string, string, string];
+  /** One colour per protocol layer, the same shade as readable text, and text on a solid fill. */
+  layer: Record<LayerKey, string>;
+  layerInk: Record<LayerKey, string>;
+  onLayer: string;
   ok: string;
   warn: string;
   bad: string;
@@ -107,6 +112,15 @@ const TOKENS = [
   "--s3",
   "--s4",
   "--s5",
+  "--l-app",
+  "--l-transport",
+  "--l-network",
+  "--l-link",
+  "--l-app-ink",
+  "--l-transport-ink",
+  "--l-network-ink",
+  "--l-link-ink",
+  "--l-on",
   "--ok",
   "--warn",
   "--bad",
@@ -131,6 +145,9 @@ export function readPalette(isDark: boolean): Palette {
     line: v("--line"),
     brand: v("--brand"),
     series: [v("--s1"), v("--s2"), v("--s3"), v("--s4"), v("--s5")],
+    layer: { app: v("--l-app"), transport: v("--l-transport"), network: v("--l-network"), link: v("--l-link") },
+    layerInk: { app: v("--l-app-ink"), transport: v("--l-transport-ink"), network: v("--l-network-ink"), link: v("--l-link-ink") },
+    onLayer: v("--l-on"),
     ok: v("--ok"),
     warn: v("--warn"),
     bad: v("--bad"),

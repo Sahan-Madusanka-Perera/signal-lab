@@ -15,6 +15,7 @@ import {
   Slider,
 } from "../components/ui";
 import { ExampleSection, UnitNamesPanel } from "./ModelsExample";
+import { layerColour, layerInk, type LayerKey } from "../lib/layers";
 import {
   NETWORK_DEVICES,
   MODEL_DIFFERENCES,
@@ -94,17 +95,17 @@ function WhySection() {
             boundaries between them are agreed, so any one layer can be changed inside without affecting the others.
           </p>
           <div className="mt-3 grid gap-1.5">
-            {["Application", "Transport", "Internet", "Host to network"].map((l, i) => (
+            {TCPIP_LAYERS.map((l) => (
               <div
-                key={l}
+                key={l.id}
                 className="flex items-center justify-between rounded-md border px-3 py-2"
                 style={{
-                  borderColor: `color-mix(in oklab, var(--s${i + 1}) 35%, transparent)`,
-                  background: `color-mix(in oklab, var(--s${i + 1}) 7%, transparent)`,
+                  borderColor: `color-mix(in oklab, ${layerColour(l.tint)} 45%, transparent)`,
+                  background: `color-mix(in oklab, ${layerColour(l.tint)} 10%, transparent)`,
                 }}
               >
-                <span className="text-sm font-medium" style={{ color: `var(--s${i + 1}-ink)` }}>
-                  {l}
+                <span className="text-sm font-medium" style={{ color: layerInk(l.tint) }}>
+                  {l.name}
                 </span>
                 <span className="text-2xs text-ink-3">uses the layer below</span>
               </div>
@@ -210,7 +211,7 @@ function StackSection() {
                 <li key={j} className="flex gap-2 text-sm text-ink-2">
                   <span
                     className="mt-[9px] h-1 w-1 shrink-0 rounded-full"
-                    style={{ background: `var(--s${layer.series + 1})` }}
+                    style={{ background: layerColour(layer.tint) }}
                   />
                   <span className="max-w-[58ch]">{j}</span>
                 </li>
@@ -284,8 +285,8 @@ function LayerButton({
       aria-pressed={active}
       style={{
         gridRow: span > 1 ? `span ${span}` : undefined,
-        borderColor: active || linked ? `var(--s${layer.series + 1})` : undefined,
-        background: linked ? `color-mix(in oklab, var(--s${layer.series + 1}) 9%, transparent)` : undefined,
+        borderColor: active || linked ? layerColour(layer.tint) : undefined,
+        background: linked ? `color-mix(in oklab, ${layerColour(layer.tint)} 9%, transparent)` : undefined,
       }}
       className={clsx(
         "flex min-w-0 flex-col justify-center rounded-lg border px-2.5 py-2 text-left transition-all duration-150 ease-[var(--ease-out-quart)]",
@@ -297,7 +298,7 @@ function LayerButton({
         <span className="tnum shrink-0 font-mono text-2xs font-semibold text-ink-3">{layer.n}</span>
         <span
           className="min-w-0 truncate text-xs font-semibold"
-          style={{ color: active || linked ? `var(--s${layer.series + 1}-ink)` : "var(--ink)" }}
+          style={{ color: active || linked ? layerInk(layer.tint) : "var(--ink)" }}
         >
           {layer.name}
         </span>
@@ -362,33 +363,33 @@ function UnitsSection() {
               // it is still there, so slivers get a floor.
               const wOf = (bytes: number) => (bytes === 0 ? 0 : Math.max(bytes * pxPerByte, 3));
 
-              type Block = { bytes: number; label: string; series: number; hatch?: boolean };
+              type Block = { bytes: number; label: string; tint: LayerKey | null; hatch?: boolean };
               const rows: { name: string; blocks: Block[] }[] = [
-                { name: "Data", blocks: [{ bytes: payload, label: "Data", series: 0 }] },
+                { name: "Data", blocks: [{ bytes: payload, label: "Data", tint: "app" }] },
                 {
                   name: "Segment",
                   blocks: [
-                    { bytes: 20, label: "TCP", series: 1 },
-                    { bytes: payload, label: "Data", series: 0 },
+                    { bytes: 20, label: "TCP", tint: "transport" },
+                    { bytes: payload, label: "Data", tint: "app" },
                   ],
                 },
                 {
                   name: "Packet",
                   blocks: [
-                    { bytes: 20, label: "IP", series: 2 },
-                    { bytes: 20, label: "TCP", series: 1 },
-                    { bytes: payload, label: "Data", series: 0 },
+                    { bytes: 20, label: "IP", tint: "network" },
+                    { bytes: 20, label: "TCP", tint: "transport" },
+                    { bytes: payload, label: "Data", tint: "app" },
                   ],
                 },
                 {
                   name: "Frame",
                   blocks: [
-                    { bytes: 14, label: "Eth", series: 3 },
-                    { bytes: 20, label: "IP", series: 2 },
-                    { bytes: 20, label: "TCP", series: 1 },
-                    { bytes: payload, label: "Data", series: 0 },
-                    ...(frame.padBytes ? [{ bytes: frame.padBytes, label: "pad", series: 4, hatch: true }] : []),
-                    { bytes: 4, label: "FCS", series: 3 },
+                    { bytes: 14, label: "Eth", tint: "link" },
+                    { bytes: 20, label: "IP", tint: "network" },
+                    { bytes: 20, label: "TCP", tint: "transport" },
+                    { bytes: payload, label: "Data", tint: "app" },
+                    ...(frame.padBytes ? [{ bytes: frame.padBytes, label: "pad", tint: null, hatch: true }] : []),
+                    { bytes: 4, label: "FCS", tint: "link" },
                   ],
                 },
               ];
@@ -405,7 +406,7 @@ function UnitsSection() {
                 let x = left;
                 for (const b of row.blocks) {
                   const bw = wOf(b.bytes);
-                  const colour = palette.series[b.series];
+                  const colour = b.tint ? palette.layer[b.tint] : palette.axis;
                   ctx.save();
                   ctx.fillStyle = colour;
                   ctx.globalAlpha = b.hatch ? 0.18 : b.label === "Data" ? 0.22 : 0.9;
@@ -419,7 +420,7 @@ function UnitsSection() {
 
                   if (bw > 30) {
                     ctx.font = '700 11px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace';
-                    ctx.fillStyle = b.label === "Data" || b.hatch ? colour : palette.bg;
+                    ctx.fillStyle = b.label === "Data" || b.hatch ? palette.inkStrong : palette.onLayer;
                     ctx.textAlign = "center";
                     ctx.textBaseline = "middle";
                     ctx.fillText(b.label, x + bw / 2, y + rowH / 2 - 4);
@@ -453,7 +454,7 @@ function UnitsSection() {
                 baseline: "middle",
               });
               ctx.save();
-              ctx.strokeStyle = palette.series[3];
+              ctx.strokeStyle = palette.ink;
               ctx.lineWidth = 1.6;
               ctx.beginPath();
               const pattern = [1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0];
@@ -485,17 +486,17 @@ function UnitsSection() {
               max={1460}
               step={1}
               readout={`${payload} bytes`}
-              accent="var(--s1)"
+              accent="var(--l-app)"
               hint="1460 bytes is the most a TCP segment can carry inside one Ethernet frame."
             />
             <Legend
               className="mt-3"
               items={[
-                { color: "var(--s1)", label: "Application data" },
-                { color: "var(--s2)", label: "TCP header · 20 B" },
-                { color: "var(--s3)", label: "IP header · 20 B" },
-                { color: "var(--s4)", label: "Ethernet header 14 B + FCS 4 B" },
-                ...(frame.padBytes ? [{ color: "var(--s5)", label: `Padding · ${frame.padBytes} B` }] : []),
+                { color: "var(--l-app)", label: "Application data" },
+                { color: "var(--l-transport)", label: "TCP header · 20 B" },
+                { color: "var(--l-network)", label: "IP header · 20 B" },
+                { color: "var(--l-link)", label: "Ethernet header 14 B + FCS 4 B" },
+                ...(frame.padBytes ? [{ color: "var(--scope-axis)", label: `Padding · ${frame.padBytes} B` }] : []),
               ]}
             />
           </div>
@@ -570,7 +571,7 @@ function DevicesSection() {
 
               rows.forEach((n) => {
                 const l = OSI_LAYERS.find((x) => x.n === n)!;
-                const colour = palette.series[l.series];
+                const colour = palette.layerInk[l.tint];
                 const y = yOf(n);
                 ctx.save();
                 ctx.strokeStyle = palette.grid;
@@ -594,7 +595,8 @@ function DevicesSection() {
                 const y = yOf(n) + (narrow ? 7 : 0);
                 on.forEach((d, i) => {
                   const active = d.id === pick;
-                  const colour = palette.series[OSI_LAYERS.find((x) => x.n === n)!.series];
+                  const tint = OSI_LAYERS.find((x) => x.n === n)!.tint;
+                  const colour = palette.layer[tint];
                   const bw = Math.min(narrow ? 74 : 112, (w - gutter - 16) / on.length - 8);
                   const x = gutter + 4 + i * (bw + 8);
                   ctx.save();
@@ -613,7 +615,7 @@ function DevicesSection() {
                   ctx.shadowBlur = 0;
                   ctx.globalAlpha = 1;
                   ctx.font = `${active ? 700 : 600} ${narrow ? 9.5 : 11}px "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace`;
-                  ctx.fillStyle = active ? palette.bg : colour;
+                  ctx.fillStyle = active ? palette.onLayer : palette.layerInk[tint];
                   ctx.textAlign = "center";
                   ctx.textBaseline = "middle";
                   const short = d.name.replace("Wireless access point", narrow ? "Wi-Fi AP" : "Access point").replace("Network interface card", "NIC");
@@ -641,9 +643,9 @@ function DevicesSection() {
               style={
                 pick === d.id
                   ? {
-                      borderColor: `var(--s${OSI_LAYERS.find((l) => l.n === d.osiLayer)!.series + 1})`,
-                      background: `color-mix(in oklab, var(--s${OSI_LAYERS.find((l) => l.n === d.osiLayer)!.series + 1}) 10%, transparent)`,
-                      color: `var(--s${OSI_LAYERS.find((l) => l.n === d.osiLayer)!.series + 1}-ink)`,
+                      borderColor: layerColour(OSI_LAYERS.find((l) => l.n === d.osiLayer)!.tint),
+                      background: `color-mix(in oklab, ${layerColour(OSI_LAYERS.find((l) => l.n === d.osiLayer)!.tint)} 10%, transparent)`,
+                      color: layerInk(OSI_LAYERS.find((l) => l.n === d.osiLayer)!.tint),
                     }
                   : undefined
               }

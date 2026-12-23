@@ -42,7 +42,7 @@ export function layout(nodes: WalkNode[], width: number, maxHeight: number, narr
   const maxY = Math.max(...flat.map((p) => p[1]), ...bends);
   const sides = !narrow && nodes.some((n) => n.label === "left" || n.label === "right");
 
-  const padX = sides ? 186 : narrow ? 64 : 84;
+  const padX = sides ? 206 : narrow ? 64 : 84;
   const padTop = narrow ? 92 : 104;
   const padBottom = 92;
   const bw = Math.max(1, maxX - minX);
