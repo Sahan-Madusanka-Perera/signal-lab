@@ -72,7 +72,7 @@ export function Home() {
           Now break something
         </h2>
         <p className="mt-2 max-w-[62ch] text-lg text-ink-2">
-          You understand a protocol when you know what it does on a bad day. {WALKS.filter((w) => w.scenarios.length > 1).length} of the {WALKS.length} walkthroughs have more than one version, so you can choose what happens.
+          You understand a protocol when you know what it does when something goes wrong. {WALKS.filter((w) => w.scenarios.length > 1).length} of the {WALKS.length} walkthroughs have more than one version, so you can choose what happens.
         </p>
         <ul className="mt-6 grid gap-x-10 gap-y-1 sm:grid-cols-2">
           {BREAKS.map((b) => (

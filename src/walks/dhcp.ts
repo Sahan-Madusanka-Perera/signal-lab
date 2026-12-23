@@ -99,7 +99,7 @@ export const walk: Walk = {
       ],
     },
     {
-      id: "two", label: "Two servers answer", what: "Here is why the laptop shouts its Request instead of whispering it.",
+      id: "two", label: "Two servers answer", what: "Here is why the laptop sends its Request to everyone, not only to one server.",
       nodes: nodes({ id: "dhcp2", kind: "proxy", name: "Second DHCP server", addr: "192.168.1.2", wide: [2.7, 0], tall: [1.6, 1.6] }),
       links: [
         { id: "l1", a: "laptop", b: "switch" },

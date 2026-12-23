@@ -8,7 +8,7 @@ import { SearchIcon } from "./icons";
 
 /**
  * One place to look anything up: the twelve levels, every section inside them,
- * the walkthroughs, and the hundred terms the paper expects a definition for.
+ * the walkthroughs, and the hundred terms the exam expects a definition for.
  *
  * A student who meets "attenuation" again in 6.12 should not have to remember
  * that 6.2 taught it, so a term match shows the definition straight away and

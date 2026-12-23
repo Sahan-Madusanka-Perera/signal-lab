@@ -7,7 +7,7 @@ import { GLOSSARY, searchGlossary } from "../lib/glossary";
 import { useDocumentTitle } from "../lib/title";
 
 /**
- * The hundred or so definitions the paper asks for. Reading a list of them
+ * The hundred or so definitions the exam asks for. Reading a list of them
  * teaches very little, so the page can also cover the meanings up and let the
  * student say each one before looking.
  */

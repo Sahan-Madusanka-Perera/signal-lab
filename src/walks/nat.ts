@@ -112,7 +112,7 @@ export const walk: Walk = {
         {
           title: "No note, no delivery",
           layer: "network",
-          plain: "The router checks its notes. There is nothing about port 445, so it has no idea which device it could be for. It throws the packet away.",
+          plain: "The router checks its notes. There is nothing about port 445, so it cannot know which device it is for. It throws the packet away.",
           exam: "No mapping exists for that port, so the router cannot translate the address and discards the packet.",
           deep: "To run a server at home you add a fixed entry by hand, called port forwarding. That is also why doing so carries a risk.",
           focus: ["router"],

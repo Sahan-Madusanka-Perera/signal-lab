@@ -10,7 +10,7 @@ network, and most can be watched going wrong. Every explanation can be read at
 three levels: Simple, Exam or Deep.
 
 Every waveform, topology and schematic on the site is computed live from the same
-equations students are asked to use in the paper. There are no pre-rendered
+equations students are asked to use in the exam. There are no pre-rendered
 diagrams.
 
 ## How it teaches
@@ -21,7 +21,7 @@ diagrams.
 - **Versions.** Lose a segment, cut a cable, collide two frames, tamper with a
   signed message. A link such as `/watch/tcp?version=lost` opens one directly.
 - **One explanation level for the whole site.** Simple uses everyday words, Exam
-  uses the wording the paper expects, Deep adds detail beyond the syllabus.
+  uses the wording the exam expects, Deep adds detail beyond the syllabus.
 - **Predict first.** Some steps ask what will happen before they show it.
 - **Glossary** (`/glossary`), with a mode that covers the meanings.
 
@@ -41,7 +41,7 @@ ports, blue for IP addresses, green for MAC addresses.
 | **6.7** | Joining networks into the Internet | Gateway animation, the PAN→WAN size ladder, IPv4 octet explorer with binary, class identifier, subnet calculator with a 32-bit network/host ruler, block splitting with FLSM vs VLSM, private-address checker, static vs dynamic addressing, DHCP DORA walkthrough, VPN tunnelling, packet switching with link failure and congestion loss |
 | **6.8** | Transport protocols | Port demultiplexing animation, the three port ranges, TCP-vs-UDP trait comparison, and a delivery race that runs both protocols over the same lossy link |
 | **6.9** | Applications on the Internet | DNS hierarchy tree with path tracing, step-by-step recursive resolution, URL anatomy, annotated HTTP request and response, FTP, client–server vs peer-to-peer, and the whole page load traced back through every level |
-| **6.10** | Reference models | OSI/TCP-IP layer explorer whose geometry *is* the mapping between the two models, an encapsulation diagram drawn to scale from real header sizes with a live efficiency readout, a walkthrough that builds a packet brick by brick down one stack and takes it apart up the other, and every networking device placed on the layer ladder |
+| **6.10** | Reference models | OSI/TCP-IP layer explorer whose geometry *is* the mapping between the two models, an encapsulation diagram drawn to scale from real header sizes with a live efficiency readout, a walkthrough that builds a packet brick by brick, a worked example that follows one real request through every layer and router, and every networking device placed on the layer ladder |
 | **6.11** | Security of communication | Eavesdropping demo, symmetric shift cipher, a working RSA key pair (p=5, q=11) that encrypts and decrypts letter by letter, a signature workbench where altering the message in transit breaks verification, a phishing drill with seven clues to find, a first-match firewall rule tester and a password entropy lab |
 | **6.12** | ISPs and home networks | ISP tier hierarchy, the ADSL frequency plan against the 4 kHz voice band, a download-time table computed from size ÷ rate, a NAT translation lab that builds the router's table as you send, and a proxy cache hit/miss demo |
 
@@ -98,7 +98,7 @@ src/
                     same CSS custom properties the DOM uses
     progress.tsx    localStorage-backed checkpoint progress
     curriculum.ts   syllabus metadata: outcomes and contents, quoted
-    glossary.ts     the hundred terms the paper expects a definition for,
+    glossary.ts     the hundred terms the exam expects a definition for,
                     each pointing at the section that teaches it
     study.ts        plain-words version of every section, and each lesson's recap
     depth.tsx       the site-wide explanation level

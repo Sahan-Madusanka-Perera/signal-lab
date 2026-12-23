@@ -71,7 +71,7 @@ export const walk: Walk = {
         st("The frame is checked and opened", "link",
           "The receiver checks that the green brick has its own address on it and that nothing is damaged. Then it takes that brick off.",
           "The receiving host to network layer checks the MAC address and the checksum, then removes the frame header and trailer.",
-          "A frame that fails the check is thrown away without a word. TCP will notice later that it is missing.",
+          "A frame that fails the check is thrown away, and nobody is told. TCP notices later that it is missing.",
           ["rlnk", "rnet"], "Packet", [P, S, D],
           { ask: { prompt: "The frame has arrived. Which brick is removed first?", options: ["Red, the data", "Blue, the IP header", "Green, the frame header"], answer: 2, why: "The last one on is the first one off. Each layer removes exactly what the same layer added at the sender." } }),
         st("The packet is opened", "network",

@@ -77,7 +77,7 @@ export const PLAIN: Record<string, Record<string, string>> = {
     why: "Networking is too big for one plan, so it is divided into layers. Each does one job and leaves the rest to the others.",
     stack: "There are two ways to draw those layers: OSI has seven, and TCP/IP has four. They describe the same work.",
     units: "The same data has a different name at each layer, depending on which labels have been added so far.",
-    flow: "Going down, each layer clips a label onto the data. Coming up at the other end, each layer takes its own label off again.",
+    flow: "One real request, followed from your laptop to the web server. Each layer adds a label on the way down, and the same layer at the other end takes it off again.",
     devices: "A hub, a switch and a router differ in how much of the label they can read.",
   },
   security: {
@@ -85,7 +85,7 @@ export const PLAIN: Record<string, Record<string, string>> = {
     keys: "To lock a message you need a key. Either both people share the same key, or each person has a pair: one to give away, one to keep.",
     sign: "A digital signature proves who sent a message and that nobody has changed it. It uses the same pair of keys, the other way round.",
     threats: "These are the common attacks, and what each one is after.",
-    protect: "And these are the defences: a guard at the gate, software that spots known attackers, and good habits.",
+    protect: "And these are the defences: a firewall that checks what comes in, software that finds known malware, and good habits.",
   },
   isp: {
     isp: "Nobody plugs straight into the Internet. You connect to a company that is already connected, and it carries your traffic.",

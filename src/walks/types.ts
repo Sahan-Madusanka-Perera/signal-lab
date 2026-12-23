@@ -77,7 +77,7 @@ export type WalkStep = {
   plain: string;
   /** The wording that earns marks. */
   exam: string;
-  /** What goes further than the paper asks. */
+  /** What goes further than the exam asks. */
   deep?: string;
   moves?: Move[];
   /** Devices that are working during this step. Senders and receivers are added automatically. */
