@@ -79,7 +79,11 @@ async function lane() {
         if (m.type() === "error") errors.push(m.text());
       });
 
-      await page.addInitScript((t) => localStorage.setItem("signallab.theme", t), theme);
+      await page.addInitScript((t) => {
+        localStorage.setItem("signallab.theme", t);
+        // The fuller of the two glossary views, so the Sinhala is measured too.
+        localStorage.setItem("signallab.glossary-lang", "si");
+      }, theme);
       await page.goto("http://localhost:5180" + route, { waitUntil: "load" });
       await page.waitForTimeout(600);
 

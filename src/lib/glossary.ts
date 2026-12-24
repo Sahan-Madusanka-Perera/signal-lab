@@ -1,5 +1,7 @@
+import { GLOSSARY_SI } from "./glossarySi.ts";
+
 /**
- * Every term the paper expects a definition for, in one place.
+ * Every term the exam expects a definition for, in one place.
  *
  * A student meeting "attenuation" again in 6.12 should not have to remember
  * which level taught it, so each entry carries the level and the section that
@@ -9,7 +11,7 @@
 
 export type GlossaryEntry = {
   term: string;
-  /** One sentence, in the wording the paper expects. */
+  /** One sentence, in the wording the exam expects. */
   definition: string;
   /** Competency level that teaches it. */
   lessonId: string;
@@ -694,19 +696,26 @@ export const GLOSSARY: GlossaryEntry[] = [
   },
 ];
 
-/** Ranked search over the glossary. Exact and prefix matches come first. */
+/**
+ * Joiners are invisible, and phone keyboards differ in whether they type them,
+ * so "ප්‍රතිසම" has to match with or without one.
+ */
+const plain = (s: string) => s.toLowerCase().replace(/[\u200c\u200d]/g, "");
+
+/** Ranked search over the glossary, in English or Sinhala. Exact and prefix matches come first. */
 export function searchGlossary(query: string): GlossaryEntry[] {
-  const q = query.trim().toLowerCase();
+  const q = plain(query.trim());
   if (!q) return [];
   const scored: { e: GlossaryEntry; score: number }[] = [];
   for (const e of GLOSSARY) {
     const term = e.term.toLowerCase();
-    const aka = (e.aka ?? []).map((a) => a.toLowerCase());
+    const si = GLOSSARY_SI[e.term];
+    const aka = [...(e.aka ?? []), ...(si?.name ? [si.name] : [])].map(plain);
     let score = -1;
     if (term === q || aka.includes(q)) score = 0;
     else if (term.startsWith(q) || aka.some((a) => a.startsWith(q))) score = 1;
     else if (term.includes(q) || aka.some((a) => a.includes(q))) score = 2;
-    else if (e.definition.toLowerCase().includes(q)) score = 3;
+    else if (e.definition.toLowerCase().includes(q) || (si && plain(si.meaning).includes(q))) score = 3;
     if (score >= 0) scored.push({ e, score });
   }
   return scored.sort((a, b) => a.score - b.score || a.e.term.localeCompare(b.e.term)).map((s) => s.e);

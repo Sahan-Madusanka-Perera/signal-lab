@@ -4,18 +4,37 @@ import { SearchIcon } from "../components/icons";
 import { Button, Segmented } from "../components/ui";
 import { LESSONS, lessonById } from "../lib/curriculum";
 import { GLOSSARY, searchGlossary } from "../lib/glossary";
+import { GLOSSARY_SI } from "../lib/glossarySi";
 import { useDocumentTitle } from "../lib/title";
+
+type Lang = "en" | "si";
+const LANG_KEY = "signallab.glossary-lang";
+
+/** The last choice, or Sinhala straight away for a browser that is set to it. */
+function loadLang(): Lang {
+  try {
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === "en" || saved === "si") return saved;
+  } catch {
+    // Storage can be blocked. The switch still works for this visit.
+  }
+  return navigator.languages?.some((l) => l.toLowerCase().startsWith("si")) ? "si" : "en";
+}
 
 /**
  * The hundred or so definitions the exam asks for. Reading a list of them
  * teaches very little, so the page can also cover the meanings up and let the
  * student say each one before looking.
+ *
+ * Sinhala is added under the English and never replaces it: the English terms
+ * are the ones a student meets in every lesson and most textbooks.
  */
 export function Glossary() {
   useDocumentTitle("Glossary");
   const [q, setQ] = useState("");
   const [level, setLevel] = useState("all");
   const [mode, setMode] = useState<"read" | "test">("read");
+  const [lang, setLang] = useState<Lang>(loadLang);
   const [shown, setShown] = useState<Record<string, true>>({});
 
   const list = useMemo(
@@ -29,6 +48,9 @@ export function Glossary() {
       <h1 className="text-4xl font-extrabold">Glossary</h1>
       <p className="mt-3 max-w-[58ch] text-lg text-ink-2">
         {GLOSSARY.length} terms, each in one sentence you could write in the exam. Switch to Test me to cover the meanings and check yourself.
+      </p>
+      <p lang="si" className="mt-2 max-w-[58ch] text-ink-2">
+        සෑම වචනයකම සිංහල තේරුමද බලන්න පුළුවන්.
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -57,6 +79,22 @@ export function Glossary() {
             ))}
           </select>
         </label>
+        <Segmented
+          label="Language of the meanings"
+          value={lang}
+          onChange={(l) => {
+            setLang(l);
+            try {
+              localStorage.setItem(LANG_KEY, l);
+            } catch {
+              // Not being able to remember the choice must not stop it working now.
+            }
+          }}
+          options={[
+            { value: "en", label: "English" },
+            { value: "si", label: <span lang="si">+ සිංහල</span>, title: "English and Sinhala" },
+          ]}
+        />
         <Segmented
           label="Mode"
           value={mode}
@@ -96,9 +134,17 @@ export function Glossary() {
             {terms.map((e) => {
               const hidden = mode === "test" && !shown[e.term];
               const section = lessonById(e.lessonId)?.sections.find((s) => s.id === e.sectionId);
+              const si = lang === "si" ? GLOSSARY_SI[e.term] : undefined;
               return (
                 <div key={e.term} className="grid gap-x-6 gap-y-1 border-b border-line px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:px-5">
-                  <dt className="font-bold text-ink">{e.term}</dt>
+                  <dt className="font-bold text-ink">
+                    {e.term}
+                    {si?.name && (
+                      <span lang="si" className="mt-0.5 block font-semibold text-ink-2">
+                        {si.name}
+                      </span>
+                    )}
+                  </dt>
                   <dd className="min-w-0 text-ink-2">
                     {hidden ? (
                       <Button size="sm" onClick={() => setShown((s) => ({ ...s, [e.term]: true }))} aria-label={`Show the meaning of ${e.term}`}>
@@ -106,7 +152,12 @@ export function Glossary() {
                       </Button>
                     ) : (
                       <>
-                        {e.definition}{" "}
+                        {e.definition}
+                        {si && (
+                          <span lang="si" className="mt-1.5 block text-ink">
+                            {si.meaning}
+                          </span>
+                        )}{" "}
                         <Link to={`/lesson/${e.lessonId}#${e.sectionId}`} className="text-sm whitespace-nowrap text-brand underline underline-offset-3">
                           {section?.label ?? "Lesson"}
                         </Link>
