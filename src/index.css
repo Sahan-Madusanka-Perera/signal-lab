@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 @import "@fontsource-variable/atkinson-hyperlegible-mono";
+@import "@fontsource-variable/noto-sans-sinhala";
 
 /* ============================================================
    SignalLab design tokens
@@ -337,7 +338,7 @@
   --color-bad: var(--bad);
   --color-bad-wash: var(--bad-wash);
 
-  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Noto Sans Sinhala Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Nothing on the site is smaller than 12px. Reading text is 17px. */
@@ -397,6 +398,11 @@
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Sinhala letters carry signs above and below, so the lines need more room. */
+  [lang="si"] {
+    line-height: 1.75;
   }
 
   h1, h2, h3, h4 {

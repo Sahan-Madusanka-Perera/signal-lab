@@ -23,7 +23,8 @@ diagrams.
 - **One explanation level for the whole site.** Simple uses everyday words, Exam
   uses the wording the exam expects, Deep adds detail beyond the syllabus.
 - **Predict first.** Some steps ask what will happen before they show it.
-- **Glossary** (`/glossary`), with a mode that covers the meanings.
+- **Glossary** (`/glossary`), with a mode that covers the meanings, and Sinhala
+  names and meanings beside the English. Search accepts Sinhala too.
 
 A packet is a stack of bricks, one colour per layer: red for data, yellow for
 ports, blue for IP addresses, green for MAC addresses.
@@ -98,6 +99,7 @@ src/
                     same CSS custom properties the DOM uses
     progress.tsx    localStorage-backed checkpoint progress
     curriculum.ts   syllabus metadata: outcomes and contents, quoted
+    glossarySi.ts   the same terms in Sinhala; `check: true` marks a name to confirm
     glossary.ts     the hundred terms the exam expects a definition for,
                     each pointing at the section that teaches it
     study.ts        plain-words version of every section, and each lesson's recap

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import { LESSONS } from "../lib/curriculum";
 import { GLOSSARY, searchGlossary } from "../lib/glossary";
+import { GLOSSARY_SI } from "../lib/glossarySi";
 import { WALKS } from "../walks";
 import { SearchIcon } from "./icons";
 
@@ -51,14 +52,17 @@ function buildHits(query: string): Hit[] {
       })),
   );
 
+  // Someone who types Sinhala gets the answer in Sinhala.
+  const inSinhala = /[\u0d80-\u0dff]/.test(q);
   const terms: Hit[] = searchGlossary(q).map((e) => {
     const l = lessonOf(e.lessonId);
+    const si = inSinhala ? GLOSSARY_SI[e.term] : undefined;
     return {
       kind: "term" as const,
       id: `term:${e.term}`,
       code: l.code,
-      title: e.term,
-      sub: e.definition,
+      title: si?.name ? `${e.term} · ${si.name}` : e.term,
+      sub: si?.meaning ?? e.definition,
       to: `/lesson/${e.lessonId}#${e.sectionId}`,
     };
   });

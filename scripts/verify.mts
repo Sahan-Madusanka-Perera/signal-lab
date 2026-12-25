@@ -13,7 +13,8 @@ import { subnetOf, ipToInt, intToIp, prefixToMask, maskToPrefix, classOf, isPriv
 import { modPow, makeKeyPair, DEMO_KEYS, shiftCipher, firewallDecide,
          FIREWALL_RULES, TRAFFIC_SAMPLES } from "../src/lib/security.ts";
 import { wavelength, frequencyFrom, period, MEDIA_SPEED, C } from "../src/lib/signal.ts";
-import { GLOSSARY } from "../src/lib/glossary.ts";
+import { GLOSSARY, searchGlossary } from "../src/lib/glossary.ts";
+import { GLOSSARY_SI } from "../src/lib/glossarySi.ts";
 import { LESSONS, UNITS } from "../src/lib/curriculum.ts";
 import { PLAIN, RECAP } from "../src/lib/study.ts";
 import { LOADERS, WALKS } from "../src/walks/index.ts";
@@ -117,6 +118,19 @@ for (const g of GLOSSARY) {
 }
 const names = GLOSSARY.map((g) => g.term.toLowerCase());
 eq("glossary has no duplicate terms", names.filter((t, i) => names.indexOf(t) !== i), []);
+
+/* ---- every term has Sinhala, and the Sinhala is well formed ---- */
+const okSi = (name: string, cond: boolean) => (cond ? pass++ : (fail++, console.log(`FAIL ${name}`)));
+eq("every term has a Sinhala entry, and no entry is left over", Object.keys(GLOSSARY_SI).sort(), GLOSSARY.map((g) => g.term).sort());
+for (const [term, si] of Object.entries(GLOSSARY_SI)) {
+  const text = `${si.name ?? ""} ${si.meaning}`;
+  okSi(`Sinhala for "${term}" is written in Sinhala`, /[\u0d85-\u0dc6]/.test(si.meaning));
+  // A vowel sign needs a letter before it, and two in a row is a typing slip.
+  okSi(`Sinhala for "${term}" has no stray vowel signs`, !/(^|[^\u0d80-\u0dff\u200d])[\u0dca-\u0ddf]|[\u0dcf-\u0ddf]{2}|\u0dca[\u0dca-\u0ddf]/.test(text));
+  // Text copied from the book's old fonts arrives as accented Latin letters.
+  okSi(`Sinhala for "${term}" has no old-font letters`, !/[\u00a1-\u00ff]/.test(text));
+  if (si.name) okSi(`search finds "${term}" by its Sinhala name`, searchGlossary(si.name.replace(/\u200d/g, "")).some((g) => g.term === term));
+}
 
 /* ---- every section has a plain-language line, every lesson a recap and a unit ---- */
 const ok = (name: string, cond: boolean) => (cond ? pass++ : (fail++, console.log(`FAIL ${name}`)));
